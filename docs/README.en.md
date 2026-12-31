@@ -1,10 +1,22 @@
 # WaveBoard
 
-[Launch the studio](https://clarkclive.github.io/WaveBoard/) · [Portable download](https://clarkclive.github.io/WaveBoard/WaveBoard-Studio.zip) · [中文](../README.md)
+[Explore](https://clarkclive.github.io/WaveBoard/) · [Open Studio](https://clarkclive.github.io/WaveBoard/?view=studio) · [Portable download](https://clarkclive.github.io/WaveBoard/WaveBoard-Studio.zip) · [中文](../README.md)
 
 WaveBoard is a browser-based FPGA lab. Edit a multi-file Verilog design, simulate it with Icarus, change a switch at a specific time, and follow the change through the waveform and a Yosys schematic. The tools run locally in WebAssembly. Click the language icon at the top right for the English interface.
 
-[![Ring counter with its switches, stimulus timeline and waveform](studio.png)](https://clarkclive.github.io/WaveBoard/?lab=orbit)
+[![Choose a lighthouse pixel to inspect its simulation time](explore-en.png)](https://clarkclive.github.io/WaveBoard/)
+
+## Start with something you can see or hear
+
+- Flip KEY0 on the [home page](https://clarkclive.github.io/WaveBoard/) and pick a lit pixel. Enter the circuit to simulate the selected inputs and see that pixel on the waveform. The preview uses twelve frames captured from RTL. The build checks every pixel against a fresh simulation.
+- On [Pulse](https://clarkclive.github.io/WaveBoard/?lab=pulse), add a kick at step 02 and apply your edit. Play the new rhythm, inspect the trigger at 65 ns or share your pattern. The link carries the 16 words and tempo. The receiver runs the built-in RTL locally.
+- Take a [debug challenge](https://clarkclive.github.io/WaveBoard/?challenge=carry). The first failure is at 60 ns. Repair the design and rerun the fixed testbench. All six challenges track progress locally.
+
+## Can four passing checks miss a bug?
+
+Open the [saturating adder](https://clarkclive.github.io/WaveBoard/?lab=equiv&focus=feature). All four waveform checks pass. Compare the two modules with Yosys SAT. When the sum is 256, the reference returns 255 while the candidate returns 0. Replay the counterexample in Icarus and see the 10 ns check fail. In `sat_add.v`, change `sum > 9'd256` to `sum >= 9'd256` and verify again.
+
+Equivalence covers all 4,096 binary inputs to this specific combinational design. The tool rejects unsupported cells and sequential state. See [model and limits](formal.md#english).
 
 ## Try a timing experiment
 
@@ -13,7 +25,7 @@ WaveBoard is a browser-based FPGA lab. Edit a multi-file Verilog design, simulat
 3. Select `tb.led` in **Verify → Trace diff**. The cursor jumps to **5 ns**, the first rising clock edge. The switch changed immediately, but the register sampled it on this edge.
 4. Use **Undo input** to restore the original timeline.
 
-## Ten editable projects
+## Twelve editable projects
 
 | Launch a copy | What to try |
 | --- | --- |
@@ -27,10 +39,14 @@ WaveBoard is a browser-based FPGA lab. Edit a multi-file Verilog design, simulat
 | [SPI](https://clarkclive.github.io/WaveBoard/?lab=spi) | Change bit order, phase and polarity. Inspect both directions. |
 | [I²C](https://clarkclive.github.io/WaveBoard/?lab=i2c) | Compare ACK and NACK at seven-bit address `0x50`. |
 | [Beacon Bay](https://clarkclive.github.io/WaveBoard/?lab=video) | Reconstruct three 96 × 54 frames from the pixel clock, sync signals and RGB444. |
+| [Pulse](https://clarkclive.github.io/WaveBoard/?lab=pulse) | Write the score ROM, render a six-track bar from the VCD and save a WAV. [Guide](pulse.md#pulse-in-english) |
+| [Limit](https://clarkclive.github.io/WaveBoard/?lab=equiv) | Find a counterexample, reproduce it and check a repair. |
 
 [![An RTL-generated night scene](harbor.png)](https://clarkclive.github.io/WaveBoard/?lab=video)
 
 ## Bring your own design
+
+[![Ring counter with its switches, stimulus timeline and waveform](studio.png)](https://clarkclive.github.io/WaveBoard/?lab=orbit)
 
 - **Design** accepts HDL files and project ZIPs. Assign each file a role and set separate synthesis and simulation tops. Generate a testbench for simple fixed-width ANSI ports or write one with `$dumpfile` and `$dumpvars`. Press **Ctrl / ⌘ + Enter** to simulate.
 - **Waves** supports hierarchical search, per-signal radix, value and edge search, unknown states, measurements and virtual pin remapping. Dropping an external VCD enables read-only playback.
@@ -41,9 +57,22 @@ WaveBoard is a browser-based FPGA lab. Edit a multi-file Verilog design, simulat
 
 [![RTL schematic from Yosys](synthesis.png)](synthesis.png)
 
+## Keep your work and reproduce a run
+
+Use **Ctrl / ⌘ + K** to find a file, command or lab. Save a named snapshot before editing. Compare code and stimulus changes, then recover either version as a new project. A conflicting edit in another tab prompts you to save a separate copy.
+
+After simulation, export a [review bundle](review.md#english) to include the project, VCD, assertions, logs and printable report. The inspector checks archive consistency without running the design. Digests do not establish authorship. Review third-party code before running it. The CLI can rerun Icarus and compare digital traces.
+
+```sh
+npm run wb -- replay review.zip --out .local/replay
+npm run wb -- prove equiv sat_ref sat_add --out .local/proof
+```
+
+The second example uses the deliberately faulty lab and should exit with code 1. A successful proof returns 0. A tool or input error returns 2.
+
 ## Offline and local use
 
-The [portable ZIP](https://clarkclive.github.io/WaveBoard/WaveBoard-Studio.zip) includes the simulation and synthesis engines. Extract it and run `node start.mjs` using Node.js 24. Open `http://127.0.0.1:4178/`. No npm install is needed. For VCD playback alone, save and open the [standalone HTML viewer](https://clarkclive.github.io/WaveBoard/WaveBoard.html). It includes [four recorded examples](examples.md#english).
+The [portable ZIP](https://clarkclive.github.io/WaveBoard/WaveBoard-Studio.zip) includes the simulation and synthesis engines. Extract it and run `node start.mjs` using Node.js 24. Open `http://127.0.0.1:4178/`. No npm install is needed. Links for sharing scenes and patterns are generated locally and point to the public demo. For VCD playback alone, save and open the [standalone HTML viewer](https://clarkclive.github.io/WaveBoard/WaveBoard.html). It includes [four recorded examples](examples.md#english).
 
 Projects live in the current browser profile and origin. Export project ZIPs before clearing storage or switching hosts. Trace history and pinned baselines last only for the current session. The ZIP format supports up to 64 source/data files and 2 MiB of source text. The VCD limit is 32 MiB. Large jobs may exhaust memory before output limits are checked. Review third-party projects before running them.
 
@@ -70,5 +99,7 @@ npm run test:e2e
 ```
 
 The project command writes a VCD, JSON report, logs and optional netlist under `.local/reports/project/`. A failed assertion or vector sets a nonzero exit code. The [workflow](../.github/workflows/pages.yml) runs all labs, the test suite and browser checks before deploying.
+
+[Contribute an experiment](../CONTRIBUTING.md#english) · [Release notes](../CHANGELOG.md)
 
 Original WaveBoard code is available under [MIT](../LICENSE). See [source downloads, build notes and licenses](third-party.md) for the bundled components.

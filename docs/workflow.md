@@ -2,6 +2,10 @@
 
 [工作台](https://clarkclive.github.io/WaveBoard/) · [实验手册](labs.md) · [返回首页](../README.md)
 
+从探索页点击「打开工作台」或「继续设计」。工作台中，按 **Ctrl / ⌘ + K** 可搜索文件、实验和操作。点击左上角 WaveBoard 返回探索页。多窗口修改同一工程时，如果另一窗口先保存，当前窗口会提示另存副本。保留冲突副本后再离开页面。
+
+[版本快照](revisions.md) · [排错挑战](challenges.md) · [音乐工作站](pulse.md) · [组合逻辑等价验证](formal.md) · [复现与报告](review.md)
+
 ## 导入与编译
 
 1. 进入「实验库」，选「导入 ZIP 或 HDL」。整包导入保留子目录。多选源码只使用文件名，适合单层目录。
@@ -103,7 +107,7 @@ CLI 的 `run` 使用与网页相同的 Icarus、VCD 解析器、断言和可选�
 | [src/studio](../src/studio) | 工程管理、编辑器、生成器、时间线、检查与批量测试 |
 | [src/simulator](../src/simulator) | Icarus WebAssembly 驱动、超时和诊断 |
 | [src/analysis](../src/analysis) 与 [vcd.ts](../src/vcd.ts) | VCD 数字事件、信号检索和测量 |
-| [src/labs](../src/labs) 与 [src/cpu](../src/cpu) | 十个示例、两遍汇编、反汇编与执行回放 |
+| [src/labs](../src/labs) 与 [src/cpu](../src/cpu) | 十二个示例、两遍汇编、反汇编与执行回放 |
 | [src/protocols](../src/protocols) | 三种总线解码器和导出器 |
 | [src/synthesis](../src/synthesis) 与 [src/hardware](../src/hardware) | Yosys、ELK 布图、QSF 与 SDC |
 | [scripts](../scripts) | 命令行、离线发行包、来源和许可声明 |
@@ -112,6 +116,7 @@ CLI 的 `run` 使用与网页相同的 Icarus、VCD 解析器、断言和可选�
 
 ```sh
 npm test
+npm run capture -- --check
 npm run wb -- run --all --synth
 npm run build
 npx playwright install chromium

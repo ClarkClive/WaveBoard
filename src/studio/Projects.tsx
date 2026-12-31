@@ -1,5 +1,7 @@
 import { useState, useRef } from 'react'
 import {
+  Drum,
+  Equal,
   Copy,
   Trash2,
   Check,
@@ -39,7 +41,20 @@ import {
 import { definitions } from './hdl.ts'
 import type { T } from '../model.ts'
 export { labs }
-const labIcons = [CircleDot, Waves, Blocks, GitBranch, Cpu, Radio, Layers, Cable, Network, Monitor]
+const labIcons = [
+  CircleDot,
+  Waves,
+  Blocks,
+  GitBranch,
+  Cpu,
+  Radio,
+  Layers,
+  Cable,
+  Network,
+  Monitor,
+  Drum,
+  Equal,
+]
 
 type Props = {
   p: Project
@@ -201,6 +216,12 @@ export function Projects({ p, all, t, select, remove, close, en }: Props) {
           {t('实验模板', 'Lab templates')}{' '}
           <small>{t('每次打开都会生成独立副本', 'Each lab opens as a fresh copy')}</small>
         </h3>
+        <div style={{ marginBottom: 12 }}>
+          <a className="outline" href="./?view=challenges">
+            <GitBranch />
+            {t('打开排错挑战', 'Debug challenges')} <ArrowUpRight />
+          </a>
+        </div>
         <div className="lab-cards">
           {labs.map((lab, k) => {
             const Icon = labIcons[k] ?? Cpu
@@ -320,6 +341,21 @@ export function StudioGuide({ t, close }: { t: T; close: () => void }) {
   return (
     <Dialog title={t('工作台指南', 'Studio guide')} close={close}>
       <div className="guide">
+        <h3>{t('探索与快捷操作', 'Explore and navigate')}</h3>
+        <p>
+          {t(
+            '点左上角 WaveBoard 返回探索页。Ctrl 或 ⌘ 加 K 搜索文件、实验和操作。点击右上角的版本快照，可逐行比较代码或恢复为副本。复现包可为刚刚成功运行的工程生成可打印报告。',
+            'Click WaveBoard to explore. Ctrl or ⌘ + K finds files, labs and actions. Use Snapshots for line diffs and safe copies. Export the latest successful simulation as a printable review bundle.',
+          )}
+        </p>
+        <a className="text-link" href="./?view=challenges">
+          <GitBranch />
+          {t('六道电路排错挑战', 'Six circuit challenges')}
+        </a>
+        <a className="text-link" href="./?lab=pulse">
+          <Drum />
+          {t('Pulse 音序器', 'Pulse sequencer')}
+        </a>
         <h3>{t('从开关到波形', 'From switch to waveform')}</h3>
         <p>
           {t(

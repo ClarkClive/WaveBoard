@@ -1,6 +1,22 @@
 import { createRoot } from 'react-dom/client'
-import Studio from './studio/Studio.tsx'
+import { lazy, Suspense } from 'react'
+import { Recovery } from './Recovery.tsx'
 import './style.css'
-import './studio/studio.css'
-import './studio/small.css'
-createRoot(document.getElementById('root')!).render(<Studio />)
+
+const params = new URL(location.href).searchParams
+const product =
+  params.has('lab') || params.has('challenge') || params.has('new') || params.get('view') === 'studio'
+const Page = lazy(() =>
+  params.get('view') === 'scope'
+    ? import('./App.tsx')
+    : product
+      ? import('./studio/Studio.tsx')
+      : import('./discover/Explore.tsx'),
+)
+createRoot(document.getElementById('root')!).render(
+  <Recovery>
+    <Suspense fallback={<div className="loading">WaveBoard</div>}>
+      <Page />
+    </Suspense>
+  </Recovery>,
+)

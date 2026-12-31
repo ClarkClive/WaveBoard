@@ -59,7 +59,7 @@ test('portable ZIP serves simulation and synthesis on loopback without an intern
     expect((await page.request.head(base + wasm.slice(4))).headers()['content-type']).toBe(
       'application/wasm',
     )
-    await page.goto(base)
+    await page.goto(base + '?view=studio')
     await expect(page.locator('meta[name="waveboard-portable"]')).toHaveCount(1)
     await expect(page.locator('.board')).toBeVisible({ timeout: 25000 })
     await expect(page.locator('.runbar')).toContainText('6/6')
@@ -71,6 +71,13 @@ test('portable ZIP serves simulation and synthesis on loopback without an intern
     const netlist = JSON.parse(await readFile(await (await download).path(), 'utf8'))
     expect(netlist.modules.orbit.ports.led.bits).toHaveLength(8)
     expect(Object.keys(netlist.modules.orbit.cells).length).toBeGreaterThan(3)
+    await page.goto(base + '?lab=pulse')
+    await expect(page.getByTestId('pulse-status')).toHaveAttribute('data-state', 'ready', {
+      timeout: 20000,
+    })
+    await page.getByTestId('pulse-share').click()
+    const link = await page.getByTestId('pulse-link').inputValue()
+    expect(link.startsWith('https://clarkclive.github.io/WaveBoard/?lab=pulse#p1=')).toBe(true)
     expect(blocked).toEqual([])
     expect(failures).toEqual([])
   } finally {

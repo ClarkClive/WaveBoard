@@ -1,6 +1,6 @@
 # WaveBoard 示例实验
 
-[打开独立回放器](https://clarkclive.github.io/WaveBoard/?view=scope) · [十个交互实验](labs.md) · [English](#english) · [重新生成波形 / Regenerate traces](#simulation)
+[打开独立回放器](https://clarkclive.github.io/WaveBoard/?view=scope) · [十二个交互实验](labs.md) · [English](#english) · [重新生成波形 / Regenerate traces](#simulation)
 
 把下面的 VCD 文件拖进 WaveBoard，暂停后移动时间游标。前三个示例的 `digits[23:0]` 每 4 位存一个十进制数字，共六位。选十六进制查看这条总线，例如 `123456` 对应数字时钟的 `12:34:56`。
 

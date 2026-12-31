@@ -10,7 +10,7 @@ const lab = async (p: Page, id: string) => {
   await expect(p.locator('.runbar .run-status')).toContainText('仿真完成', { timeout: 12000 })
 }
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?view=studio')
   await expect(page.locator('.board')).toBeVisible({ timeout: 15000 })
 })
 test('stimulus from the board triggers real HDL changes, comparison, jump and undo', async ({

@@ -23,6 +23,7 @@ export type Project = {
   clockSignal?: string
   hardwarePeriod?: number
   suite?: VectorSuite
+  pulseBpm?: number
 }
 export type Draft = Omit<Project, 'id'>
 export type Sample = {
@@ -186,6 +187,8 @@ export function archive(p: Draft) {
   checkFiles(p.files)
   validateTimeline(p)
   const { files, ...config } = p
+  // Local database identity is never part of an exported project.
+  delete (config as Partial<Project>).id
   const meta = { ...config, version: 2, roles: Object.fromEntries(files.map((f) => [f.name, f.role])) }
   const manifest = strToU8(JSON.stringify(meta))
   if (manifest.byteLength > MAX_CONFIG_BYTES) throw Error('waveboard.json > 4 MiB')
@@ -246,6 +249,7 @@ export function unpack(data: Uint8Array): Draft {
     p.clockSignal = cfg.clockSignal
   if (Number.isFinite(cfg.hardwarePeriod) && cfg.hardwarePeriod > 0 && cfg.hardwarePeriod <= 1e9)
     p.hardwarePeriod = cfg.hardwarePeriod
+  if (validInt(cfg.pulseBpm, 180) && cfg.pulseBpm >= 70) p.pulseBpm = cfg.pulseBpm
   if (cfg.stimulus) p.stimulus = cfg.stimulus
   if (cfg.checks) p.checks = cfg.checks
   if (typeof cfg.device === 'string' && /^[\w-]*$/.test(cfg.device)) p.device = cfg.device
@@ -269,14 +273,67 @@ export async function importSources(selected: File[]) {
   checkFiles(files)
   return files
 }
+
+// The transaction reads and conditionally writes the same record atomically.
+// The baseline lives in this tab, and is updated only after a successful commit.
+const known = new Map<string, string>()
+const snapshot = (p: Project) => JSON.stringify({ ...p, active: '' })
+export class ProjectConflict extends Error {}
+// Reload only the requested project. Reading the entire store here would
+// inadvertently advance this tab's conflict baseline for other open drafts.
+export async function storedProject(id: string, opening = false) {
+  const p = await transaction<Project | undefined>('readonly', (s) => s.get(id))
+  if (opening && p) known.set(id, snapshot(p))
+  return p
+}
+export async function getProjects() {
+  const projects = await transaction<Project[]>('readonly', (store) => store.getAll())
+  known.clear()
+  for (const p of projects) known.set(p.id, snapshot(p))
+  return projects
+}
 export function saveProject(p: Project) {
-  return transaction<void>('readwrite', (store) => store.put(p))
+  return mutate(p.id, p)
 }
 export function removeProject(id: string) {
-  return transaction<void>('readwrite', (store) => store.delete(id))
+  return mutate(id)
 }
-export function getProjects() {
-  return transaction<Project[]>('readonly', (store) => store.getAll())
+function mutate(id: string, update?: Project): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('waveboard-studio-v2', 1)
+    req.onupgradeneeded = () => req.result.createObjectStore('projects', { keyPath: 'id' })
+    req.onerror = () => reject(req.error)
+    req.onsuccess = () => {
+      const db = req.result
+      const tx = db.transaction('projects', 'readwrite')
+      const store = tx.objectStore('projects')
+      const request = store.get(id)
+      const next = update ? snapshot(update) : undefined
+      let conflict = false
+      request.onsuccess = () => {
+        const current = request.result as Project | undefined
+        const actual = current ? snapshot(current) : undefined
+        if (actual !== known.get(id) && actual !== next) {
+          conflict = true
+          tx.abort()
+          return
+        }
+        if (update) {
+          if (actual !== next || current?.active !== update.active) store.put(update)
+        } else store.delete(id)
+      }
+      tx.oncomplete = () => {
+        db.close()
+        if (next === undefined) known.delete(id)
+        else known.set(id, next)
+        resolve()
+      }
+      tx.onabort = () => {
+        db.close()
+        reject(conflict ? new ProjectConflict('Project changed in another window') : tx.error)
+      }
+    }
+  })
 }
 function transaction<T>(mode: IDBTransactionMode, query: (s: IDBObjectStore) => IDBRequest) {
   return new Promise<T>((resolve, reject) => {

@@ -13,7 +13,7 @@ async function openLab(page: Page, id: string) {
 
 test.use({ channel: process.env.PW_CHANNEL })
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?view=studio')
   await expect(page.locator('.board')).toBeVisible({ timeout: 15000 })
 })
 

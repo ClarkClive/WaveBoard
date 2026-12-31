@@ -923,3 +923,130 @@
 .studio .actions .project-launch {
   color: #b3c7d9;
 }
+
+.proof-slot {
+  margin-bottom: 16px;
+}
+.studio-mast a.brand {
+  padding: 0;
+}
+
+.studio .nav-tools kbd,
+.wb-commands kbd {
+  border: 1px solid #38404c;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font: 11px var(--mono);
+  color: #a9b9ce;
+}
+.studio dialog:has(.wb-commands) {
+  width: min(625px, 94vw);
+}
+.wb-commands label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: 1px solid var(--green);
+  background: #121720;
+}
+.wb-commands input {
+  flex: 1;
+  min-width: 0;
+  height: 43px;
+  outline: none;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.wb-commands [role='listbox'] {
+  margin-top: 12px;
+  overflow: auto;
+  max-height: min(52vh, 438px);
+}
+.wb-commands [role='option'] {
+  display: grid;
+  grid-template-columns: 90px 1fr auto;
+  width: 100%;
+  text-align: left;
+  min-height: 40px;
+  color: #d2dded;
+  font-size: 14px;
+  padding: 0 12px;
+}
+.wb-commands [role='option'][aria-selected='true'] {
+  background: #253d3b;
+  color: var(--green);
+}
+.wb-commands [role='option'] span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-commands svg {
+  width: 15px;
+}
+.wb-commands small {
+  color: #a3afc1;
+}
+@media (max-width: 1310px) {
+  .studio .nav-tools {
+    gap: 2px;
+  }
+  .studio .nav-tools kbd {
+    display: none;
+  }
+}
+@media (max-width: 1170px) {
+  .studio .studio-tabs {
+    gap: 4px;
+  }
+  .studio .nav-tools button,
+  .studio .nav-tools a {
+    padding-inline: 5px;
+  }
+  .studio .studio-mast nav {
+    gap: 8px;
+  }
+}
+@media (max-width: 665px) {
+  .studio .nav-tools [data-testid='commands'] {
+    display: flex;
+  }
+  .studio .studio-mast .nav-tools {
+    gap: 0;
+  }
+  .studio .nav-tools button {
+    padding-inline: 5px;
+  }
+  .studio .studio-mast .nav-tools a {
+    display: none;
+  }
+  .studio .brand small {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .studio .studio-mast .brand {
+    font-size: 16px;
+    gap: 5px;
+  }
+  .studio .nav-tools button {
+    padding-inline: 4px;
+  }
+}
+
+.studio .notice.conflict {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 42px;
+}
+.studio .notice.conflict button {
+  font-size: 13px;
+  color: var(--green);
+  white-space: nowrap;
+}
+.studio .save-state.conflict {
+  color: #ffc68b;
+}

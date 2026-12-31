@@ -1,6 +1,6 @@
 {
   "name": "waveboard",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "description": "Browser FPGA design studio with Verilog simulation, logic synthesis and trace verification.",
@@ -12,7 +12,8 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:e2e": "playwright test",
     "format": "prettier --write src tests e2e scripts",
-    "wb": "node --experimental-strip-types scripts/waveboard.ts"
+    "wb": "node --experimental-strip-types scripts/waveboard.ts",
+    "capture": "node --experimental-strip-types scripts/capture.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "6.20.4",

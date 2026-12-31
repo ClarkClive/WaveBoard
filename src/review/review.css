@@ -1,0 +1,53 @@
+.studio dialog:has(.review) {
+  width: min(560px, 94vw);
+}
+.review h3,
+.review-summary,
+.review-inspect b {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.review h3 {
+  font-size: 15px;
+}
+.review-summary {
+  justify-content: space-between;
+  margin: 14px 0 6px;
+  color: #b2efd7;
+  overflow-wrap: anywhere;
+}
+.review-summary code {
+  flex-shrink: 0;
+  font: 11px var(--mono);
+}
+.studio .review p {
+  margin: 12px 0;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.review hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 22px 0;
+}
+.review-inspect,
+.review pre {
+  width: 100%;
+  background: #10161d;
+  padding: 12px;
+  margin-top: 12px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.review-inspect code {
+  display: block;
+  margin-bottom: 12px;
+  font: 11px/1.7 var(--mono);
+  color: #aab8ce;
+}
+.review pre {
+  color: var(--green);
+  font: 12px var(--mono);
+  white-space: pre-wrap;
+}

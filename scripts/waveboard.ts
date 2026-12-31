@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Run exactly the same project files, simulator and assertions as the browser.
 import { readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs'
+import { Worker } from 'node:worker_threads'
+import type { Proof } from '../src/formal/engine.ts'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { labs } from '../src/labs/index.ts'
@@ -11,7 +13,7 @@ import { runSuite } from '../src/studio/vectors.ts'
 import { checkTrace } from '../src/studio/verification.ts'
 
 const usage =
-  'npm run wb -- list\nnpm run wb -- run <lab | file.zip | --all> [--synth] [--out <directory>]\nnpm run wb -- export <lab> --out <directory>'
+  'npm run wb -- list\nnpm run wb -- replay <review.zip> [--out directory]\nnpm run wb -- prove <lab | file.zip> <reference> <candidate> [--out <directory>]\nnpm run wb -- run <lab | file.zip | --all> [--synth] [--out <directory>]\nnpm run wb -- export <lab> --out <directory>'
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
@@ -80,11 +82,67 @@ async function execute(label: string, p: Draft) {
     console.error('  SW=' + v.sw + ' KEY=' + v.key + ' expected ' + v.expected + ' got ' + v.actual)
   if (failed.length || wrong.length) process.exitCode = 1
 }
+async function proveProject(p: Draft, reference: string, candidate: string) {
+  const worker = new Worker(new URL('./proof.worker.ts', import.meta.url), {
+    workerData: { sources: inputFiles(p, true), reference, candidate },
+  })
+  const proof = await new Promise<Proof>((resolve) => {
+    const fail = (message: string) =>
+      finish({ status: 'inconclusive', message, reference, candidate, inputBits: 0, outputBits: 0 })
+    const timer = setTimeout(() => fail('Formal worker exceeded 45 seconds'), 45000)
+    let done = false
+    function finish(value: Proof) {
+      if (done) return
+      done = true
+      clearTimeout(timer)
+      void worker.terminate()
+      resolve(value)
+    }
+    worker.once('message', finish)
+    worker.once('error', (e) => fail(String(e)))
+    worker.once('exit', () => fail('Formal worker stopped early'))
+  })
+  if (values.out) {
+    mkdirSync(values.out, { recursive: true })
+    writeFileSync(join(values.out, 'proof.json'), JSON.stringify(proof, null, 2))
+  }
+  console.log(JSON.stringify(proof, null, 2))
+  process.exitCode = proof.status === 'equivalent' ? 0 : proof.status === 'different' ? 1 : 2
+}
 async function main() {
   const [cmd, source] = positionals
   if (values.help || !cmd) {
     console.log(usage)
     return
+  }
+  if (cmd === 'replay') {
+    process.exitCode = 2
+    const { bundleMax, inspectBundle, compareReplay, readTrace } =
+      await import('../src/review/bundle.ts')
+    if (positionals.length !== 2 || values.synth || values.all || statSync(source).size > bundleMax)
+      throw Error(usage)
+    const review = await inspectBundle(readFileSync(source))
+    const sim = await runHDL(runInputs(review.project))
+    if (!sim.ok || !sim.vcd) throw Error(sim.log || 'No trace produced')
+    const replay = compareReplay(review, readTrace(sim.vcd))
+    console.log(JSON.stringify(replay, null, 2))
+    if (values.out) {
+      mkdirSync(values.out, { recursive: true })
+      writeFileSync(join(values.out, 'replay.json'), JSON.stringify(replay, null, 2))
+    }
+    process.exitCode = replay.matches && replay.passed === replay.total ? 0 : 1
+    return
+  }
+  if (cmd === 'prove') {
+    process.exitCode = 2
+    if (positionals.length !== 4 || values.synth || values.all) throw Error(usage)
+    const p =
+      labs.find((l) => l.id === source)?.design ??
+      (/\.zip$/i.test(source) && statSync(source).size <= 4194304
+        ? unpack(readFileSync(source))
+        : undefined)
+    if (!p) throw Error('Unknown project')
+    return proveProject(p, positionals[2], positionals[3])
   }
   if (cmd === 'list') {
     for (const l of labs) console.log(l.id.padEnd(12) + l.title[1])
@@ -116,7 +174,7 @@ try {
   await main()
 } catch (e) {
   console.error(String(e))
-  process.exitCode = 1
+  process.exitCode ??= 1
 } finally {
   stopHDL()
 }
