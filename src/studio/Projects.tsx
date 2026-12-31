@@ -353,14 +353,14 @@ export function StudioGuide({ t, close }: { t: T; close: () => void }) {
         <h3>{t('探索与快捷操作', 'Explore and navigate')}</h3>
         <p>
           {t(
-            '点左上角 WaveBoard 返回工程列表。Ctrl 或 ⌘ 加 K 搜索文件、实验和操作。点击右上角的版本快照，可逐行比较代码或恢复为副本。复现包可为刚刚成功运行的工程生成可打印报告。',
-            'Click WaveBoard for local projects. Ctrl or ⌘ + K finds files, labs and actions. Use Snapshots for line diffs and safe copies. Export the latest successful simulation as a printable review bundle.',
+            '点左上角 WaveBoard 切换空间。点工程名打开工程列表。按 Ctrl 或 ⌘ 加 K 搜索文件、实验和操作。在右上角的「…」菜单里打开版本快照，逐行比较代码或恢复为副本。复现包可为刚刚成功运行的工程生成可打印报告。',
+            'Click WaveBoard to switch workspaces or the project name for local projects. Ctrl or ⌘ + K finds files, labs and actions. Use More actions → Snapshots for line diffs and safe copies. Export the latest successful simulation as a printable review bundle.',
           )}
         </p>
         <h3>{t('定位一次反压错误', 'Debug a stalled transfer')}</h3>
         <p>
           {t(
-            '在 AXI4-Stream 模板点“注入故障”，查看自动定位的第 31 行。波形中的 M_AXIS 标出传输编号、阻塞（Ⅱ）和异常（!）。在事务页对比第 02 笔输入和输出，再打开时序断言，看 65 ns 到 75 ns 发生的变化。缩减页可反复仿真筛选必要的阻塞周期。',
+            '在 AXI4-Stream 模板点“注入故障”，查看自动定位的第 31 行。波形中的 M_AXIS 标出传输编号、阻塞（Ⅱ）和异常（!）。在「分析 → 数据流事务」对比第 02 笔输入和输出，再打开「验证 → 时序断言」，看 65 ns 到 75 ns 发生的变化。「验证 → 缩减激励」可反复仿真筛选必要的阻塞周期。',
             'Inject a fault in the AXI4-Stream template. Inspect line 31 and the M_AXIS row. Numbers indicate transfers, Ⅱ marks stalls and ! marks issues. Compare beat 02 in Stream. Inspect 65 to 75 ns in Temporal, then use Reduce to isolate the relevant stall.',
           )}
         </p>
@@ -406,6 +406,8 @@ export function StudioGuide({ t, close }: { t: T; close: () => void }) {
           [t('运行仿真', 'Run simulation'), 'Ctrl / ⌘ + Enter'],
           [t('保存工程', 'Save project'), 'Ctrl / ⌘ + S'],
           [t('代码补全', 'Complete code'), 'Ctrl + Space'],
+          [t('全工程查找', 'Find in project'), 'Ctrl / ⌘ + Shift + F'],
+          [t('退出专注编辑', 'Exit focus mode'), 'Esc'],
           [t('在编辑器内查找', 'Find in file'), 'Ctrl / ⌘ + F'],
           [t('波形定位', 'Step trace'), '← / →'],
           [t('测量时间差', 'Measure Δt'), t('Shift + 单击', 'Shift + click')],

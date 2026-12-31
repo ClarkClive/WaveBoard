@@ -522,7 +522,7 @@ export default function App() {
             <ChevronDown />
           </button>
           <div className="nav-tools">
-            {location.protocol !== 'file:' && <a href="./">{t('设计工作台', 'Studio')}</a>}
+            {location.protocol !== 'file:' && <a href="./?view=studio">{t('设计工作台', 'Studio')}</a>}
             <button
               className="guide-btn"
               onClick={() => dialog('guide')}

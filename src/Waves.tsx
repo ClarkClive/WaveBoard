@@ -238,19 +238,33 @@ function WavePanel({
   useLayoutEffect(() => {
     const el = scroller.current
     if (!el || !count || expanded || !compact) return
-    const observer = new ResizeObserver(() => {
-      if (innerWidth <= 840) el.style.removeProperty('--row')
+    const small = matchMedia('(max-width:840px)')
+    const resize = () => {
+      if (small.matches) el.style.removeProperty('--row')
       else
-        el.style.setProperty('--row', clamp(Math.floor((el.clientHeight - 26) / count), 22, 35) + 'px')
+        el.style.setProperty('--row', clamp(Math.floor((el.clientHeight - 26) / count), 31, 43) + 'px')
+    }
+    let frame = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(resize)
     })
     observer.observe(el)
+    small.addEventListener('change', resize)
+    resize()
     return () => {
+      cancelAnimationFrame(frame)
+      small.removeEventListener('change', resize)
       observer.disconnect()
       el.style.removeProperty('--row')
     }
   }, [count, compact, expanded])
   const fullView = !!captures && (!compact || expanded)
-  const [reference, choose] = useState(0)
+  const savedCapture = captures?.find((c) => c.serial === -1)?.trace
+  const [reference, choose] = useState(savedCapture ? -1 : 0)
+  useEffect(() => {
+    choose(savedCapture ? -1 : 0)
+  }, [savedCapture])
   const baseline = fullView ? captures?.find((c) => c.serial === reference)?.trace : undefined
   const comparison = useMemo(
     () => (baseline ? overlayOf(baseline, trace, rows) : undefined),

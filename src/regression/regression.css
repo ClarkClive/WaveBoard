@@ -1,0 +1,397 @@
+.wb-regression {
+  --rg-line: #293240;
+  --rg-text: #e3e9f2;
+  --rg-blue: #83aafa;
+  --rg-muted: #a1afc3;
+  --rg-good: #65d6b4;
+  --rg-bad: #ff959e;
+  --rg-warn: #efbd7b;
+  --rg-pad: clamp(16px, 2.1vw, 26px);
+  color: var(--rg-text);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  container-type: inline-size;
+  padding: 2px 0 22px;
+  line-height: 1.55;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wb-regression :is(section, .rg-contract) {
+  background: #111620;
+  border: 1px solid var(--rg-line);
+  padding: var(--rg-pad);
+  border-radius: 9px;
+  min-width: 0;
+}
+.wb-regression p,
+.wb-regression .rg-line > span,
+.rg-path span,
+.rg-breakdown div > span,
+.rg-delta {
+  color: var(--rg-muted);
+}
+.wb-regression h2 {
+  font-weight: 600;
+  font-size: 19px;
+}
+.wb-regression h3 {
+  font-weight: 600;
+  font-size: 16px;
+}
+.wb-regression b {
+  font-weight: 550;
+}
+.wb-regression :is(code, pre) {
+  color: #c5daff;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wb-regression svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.wb-regression pre {
+  padding: 12px 14px;
+  background: #0a1018;
+  border-radius: 5px;
+  margin: 14px 0;
+}
+.wb-regression :is(button, select, input) {
+  min-height: 36px;
+  border-radius: 6px;
+  background: #151d29;
+  border: 1px solid #354154;
+  color: var(--rg-text);
+  padding: 6px 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.wb-regression :is(select, input) {
+  width: 100%;
+  min-width: 0;
+  margin-top: 6px;
+  background: #0c111a;
+  padding: 7px 10px;
+}
+.wb-regression :is(select, input, button):focus-visible {
+  outline-color: var(--rg-blue);
+}
+.wb-regression button:hover:not(:disabled) {
+  border-color: var(--rg-blue);
+  background: #202b3f;
+}
+.wb-regression button.rg-run {
+  background: var(--rg-blue);
+  color: #071328;
+  font-weight: 650;
+  padding-inline: 17px;
+  border-color: transparent;
+}
+.wb-regression button.rg-run:hover:not(:disabled) {
+  color: #071328;
+  background: #a1c1ff;
+}
+.wb-regression button.rg-stop {
+  color: var(--rg-bad);
+  border-color: #693740;
+}
+.wb-regression fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 0;
+}
+.rg-line,
+.rg-actions,
+.rg-delta,
+.rg-breakdown {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rg-actions {
+  margin-left: auto;
+}
+.wb-regression .rg-controls {
+  display: grid;
+  grid-template-columns: minmax(208px, 2fr) repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0 12px;
+}
+.rg-controls label {
+  min-width: 0;
+  color: var(--rg-muted);
+}
+.rg-controls input {
+  font-family: var(--mono);
+}
+.rg-setup > p,
+.rg-result-head p {
+  font-size: 13px;
+}
+.rg-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(269px, 25%);
+  gap: 16px;
+  align-items: start;
+}
+.rg-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.rg-history > p,
+.rg-primer > p,
+.rg-contract > p {
+  margin-top: 12px;
+}
+.rg-path {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 24px 0;
+  gap: 10px;
+  color: var(--rg-blue);
+}
+.rg-path > div {
+  text-align: center;
+  background: #0c121c;
+  border: 1px solid var(--rg-line);
+  border-radius: 6px;
+  flex: 1;
+  padding: 16px 6px;
+}
+.rg-path strong {
+  display: block;
+  font: 500 16px var(--mono);
+  margin-top: 5px;
+}
+.rg-contract summary {
+  color: var(--rg-blue);
+  cursor: pointer;
+}
+.wb-regression .rg-contract {
+  padding-block: 15px;
+}
+.wb-regression .rg-alert {
+  color: var(--rg-warn);
+  padding-top: 10px;
+}
+.rg-history .rg-line {
+  justify-content: space-between;
+}
+.wb-regression .rg-history fieldset {
+  display: grid;
+  gap: 6px;
+  margin: 14px -8px -8px;
+  max-height: 540px;
+  overflow-y: auto;
+  padding: 2px;
+}
+.wb-regression .rg-history-item {
+  display: grid;
+  text-align: left;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  padding: 11px 9px;
+  color: #d9e4f6;
+  background: transparent;
+  border-color: transparent;
+}
+.rg-history-item > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rg-history-item > span:last-child {
+  color: var(--rg-muted);
+  font-size: 12px;
+}
+.wb-regression .rg-history-item[aria-pressed='true'] {
+  background: #192337;
+  border-color: #344e76;
+}
+.rg-history-item .rg-meter {
+  height: 5px;
+  border-radius: 2px;
+  background: #344158;
+  gap: 0;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.rg-meter i {
+  height: 100%;
+  background: var(--rg-good);
+}
+.rg-meter i:nth-child(2) {
+  background: var(--rg-bad);
+}
+.rg-meter i:nth-child(3) {
+  background: var(--rg-warn);
+}
+.rg-result-head p {
+  margin-top: 7px;
+}
+.wb-regression button.rg-link {
+  background: transparent;
+  border-color: transparent;
+  color: var(--rg-blue);
+  margin-left: auto;
+  padding: 4px 7px;
+  min-height: 28px;
+}
+.rg-breakdown {
+  margin: 18px 0;
+  gap: 16px;
+}
+.rg-breakdown > strong {
+  font-size: 36px;
+  letter-spacing: -1.2px;
+  font-weight: 570;
+}
+.rg-breakdown small {
+  font-size: 21px;
+  margin-left: 3px;
+}
+.rg-breakdown > div > span {
+  font-size: 13px;
+}
+.wb-regression button.rg-replay {
+  color: #bad3ff;
+  border-color: #3b5884;
+  background: #192842;
+  margin-left: auto;
+}
+.rg-delta {
+  border-top: 1px solid var(--rg-line);
+  padding-top: 14px;
+  font-size: 13px;
+}
+.wb-regression .rg-pass {
+  color: var(--rg-good);
+}
+.wb-regression .rg-fail {
+  color: var(--rg-bad);
+}
+.wb-regression :is(.rg-other, .rg-state.deadline, .rg-state.cancelled, .rg-state.error) {
+  color: var(--rg-warn);
+}
+.wb-regression .rg-state.running {
+  color: var(--rg-blue);
+}
+.rg-seeds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 19px 0;
+}
+.rg-seeds.rg-compact {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+@container (max-width:680px) {
+  .rg-seeds.rg-compact {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container (max-width:340px) {
+  .rg-seeds.rg-compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.wb-regression .rg-seeds button {
+  font-family: var(--mono);
+  font-size: 13px;
+  min-width: 58px;
+  padding: 6px 9px;
+  gap: 5px;
+}
+.wb-regression button.rg-cell {
+  background: #2b241e;
+  color: var(--rg-warn);
+  border-color: #5a4737;
+}
+.wb-regression button.rg-cell.fail {
+  color: var(--rg-bad);
+  background: #311f29;
+  border-color: #623340;
+}
+.wb-regression button.rg-cell.pass {
+  color: var(--rg-good);
+  background: #122827;
+  border-color: #204741;
+}
+.wb-regression .rg-cell[aria-pressed='true'] {
+  outline: 2px solid var(--rg-blue);
+  outline-offset: 1px;
+}
+.rg-detail {
+  border-top: 1px solid var(--rg-line);
+  padding-top: 18px;
+}
+.rg-detail .rg-line:not(:empty) + .rg-line:not(:empty) {
+  margin-top: 8px;
+}
+.rg-detail .rg-line:empty {
+  display: none;
+}
+@container (max-width:925px) {
+  .rg-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wb-regression .rg-history fieldset {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 1fr));
+  }
+  .wb-regression .rg-controls {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .rg-controls label:first-child {
+    grid-column: 1/-1;
+  }
+}
+@container (max-width:640px) {
+  .wb-regression .rg-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .rg-actions {
+    flex: 1 0 100%;
+    margin-left: 0;
+    gap: 8px;
+  }
+  .rg-actions button {
+    flex: auto;
+  }
+  .wb-regression button.rg-replay {
+    margin-left: 0;
+  }
+  .wb-regression .rg-line {
+    gap: 9px;
+  }
+  .rg-path {
+    gap: 4px;
+  }
+  .rg-path > div {
+    padding: 12px 2px;
+  }
+  .rg-path strong {
+    font-size: 13px;
+  }
+  .rg-path span {
+    font-size: 12px;
+  }
+  .rg-breakdown {
+    gap: 10px;
+  }
+  .wb-regression .rg-seeds button {
+    min-width: 52px;
+    padding: 6px;
+  }
+}

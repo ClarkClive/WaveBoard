@@ -1,3 +1,4 @@
+import { view } from './navigate.ts'
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 
@@ -8,10 +9,10 @@ test('AXI temporal checks use the real stall data and link an injected failure t
   const status = page.getByTestId('property-status')
   await expect(status).toHaveText('通过', { timeout: 15000 })
   await expect(page.locator('.pr-top tbody tr')).toHaveCount(6)
-  await page.getByTestId('view-stream').click()
+  await view(page, 'stream')
   await page.getByTestId('stream-inject').click()
   await expect(page.getByTestId('stream-first-error')).toBeVisible({ timeout: 15000 })
-  await page.getByTestId('view-properties').click()
+  await view(page, 'properties')
   await expect(status).toHaveText('失败', { timeout: 15000 })
   const failures = page.locator('.pr-events tbody tr')
   await expect(failures).toHaveCount(4)
@@ -19,7 +20,7 @@ test('AXI temporal checks use the real stall data and link an injected failure t
   await expect(failures.first()).toContainText('0xA103')
   await page.getByTestId('property-seek').click()
   await expect(page.getByTitle('点击输入时间')).toHaveText('75 ns')
-  await page.getByTestId('view-properties').click()
+  await view(page, 'properties')
   await page
     .locator('.pr-samples tr')
     .filter({ hasText: 'tb.m_data' })

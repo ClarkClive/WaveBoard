@@ -1,3 +1,4 @@
+import { view } from './navigate.ts'
 import { test, expect } from '@playwright/test'
 test('shared ALU link opens a copy, runs a batch, replays one mismatch and restores edits', async ({
   page,
@@ -6,7 +7,7 @@ test('shared ALU link opens a copy, runs a batch, replays one mismatch and resto
   await page.goto('/?lab=alu')
   await expect(page.locator('.runbar')).toContainText('4/4', { timeout: 15000 })
   await expect(page.getByTestId('projects')).toContainText('Prism')
-  await page.getByTestId('view-verify').click()
+  await view(page, 'verify')
   const cases = 'C5,0,17\nC5,1,7\n21,2,8\nFF,0'
   await page.getByTestId('vector-cases').fill(cases)
   await page.getByTestId('run-vectors').click()
@@ -20,6 +21,6 @@ test('shared ALU link opens a copy, runs a batch, replays one mismatch and resto
   await expect(page.locator('.runbar')).toContainText('4/4')
   await expect(page.locator('.save-state')).toContainText('本地已保存')
   await page.reload()
-  await page.getByTestId('view-verify').click()
+  await view(page, 'verify')
   await expect(page.getByTestId('vector-cases')).toHaveValue(cases)
 })

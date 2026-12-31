@@ -1,0 +1,121 @@
+.read-prefs {
+  display: grid;
+  gap: 14px;
+}
+.read-prefs .pref-row,
+.pref-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: space-between;
+  color: #bdcee4;
+}
+.read-prefs .pref-row > div {
+  display: flex;
+  gap: 3px;
+  background: #0e1520;
+  border: 1px solid #293445;
+  border-radius: 9px;
+  padding: 3px;
+}
+.read-prefs .pref-row button[aria-pressed='true'] {
+  background: #283f60;
+  color: #cde1ff;
+}
+.read-prefs .pref-row input[type='range'] {
+  width: 45%;
+  margin-left: auto;
+  accent-color: #659efa;
+}
+.read-prefs input[type='checkbox'] {
+  width: 19px;
+  height: 19px;
+  accent-color: #477eea;
+  margin-left: auto;
+}
+.read-prefs pre {
+  margin: 0;
+  padding: 15px;
+  background: #151b26;
+  color: #dae4f5;
+  font-family: var(--mono);
+  max-width: 100%;
+  overflow: auto;
+  border-radius: 9px;
+  border: 1px solid #2b3544;
+}
+.read-prefs pre em {
+  font-style: normal;
+  color: var(--ed-key, #b9a2fa);
+}
+.read-prefs pre.code-paper {
+  color: #233953;
+  background: #f9fafb;
+}
+.read-prefs {
+  grid-template-columns: minmax(0, 1fr);
+}
+.code-paper {
+  --ed-key: #7745aa;
+  --ed-string: #237541;
+  --ed-name: #06664c;
+  --ed-number: #a45309;
+  --ed-comment: #58738a;
+  --ed-blue: #125aa1;
+  --ed-order: #145b9a;
+}
+.spacious .code-paper .cm-editor,
+.spacious .code-paper .cm-gutters {
+  background: #f9fafb;
+  color: #20324a;
+}
+.spacious .code-paper .cm-activeLine,
+.spacious .code-paper .cm-activeLineGutter {
+  background: #e9f1ff;
+}
+.spacious .code-paper .cm-gutters {
+  background: #f2f5f9;
+  color: #687e95;
+  border-color: #dce4ef;
+}
+.spacious .code-paper .cm-activeLineGutter {
+  color: #2458a4;
+}
+.spacious .code-paper .cm-content {
+  caret-color: #15417c;
+}
+.spacious .code-paper .cm-cursor {
+  border-color: #15417c;
+}
+.spacious .code-paper .cm-editor .cm-selectionBackground,
+.spacious .code-paper .cm-editor.cm-focused .cm-selectionBackground {
+  background: #cadffa;
+}
+.spacious .code-paper .cm-matchingBracket,
+.spacious .code-paper .cm-selectionMatch {
+  background: #b9e5d9;
+  color: #122544;
+}
+.spacious .code-paper .cm-searchMatch {
+  color: #14274c;
+  background: #ffea97;
+}
+.spacious .code-paper .cm-searchMatch-selected {
+  background: #ffc16c;
+}
+.spacious .code-paper .cm-panels {
+  color-scheme: dark;
+}
+.spacious .code-paper .cm-scroller {
+  scrollbar-color: #acb9ca transparent;
+}
+.spacious .code-paper .code-status {
+  background: #f1f4f9;
+  color: #4e6684;
+  border-color: #dce3ee;
+}
+@media (max-width: 480px) {
+  .read-prefs .pref-row {
+    flex-wrap: wrap;
+  }
+}

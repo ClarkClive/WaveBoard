@@ -1,8 +1,8 @@
 # 在 WaveBoard 里运行自己的工程
 
-[工作台](https://clarkclive.github.io/WaveBoard/) · [工程库](https://clarkclive.github.io/WaveBoard/?view=library) · [实验手册](labs.md) · [返回首页](../README.md)
+[工作台](https://clarkclive.github.io/WaveBoard/?view=studio) · [工程库](https://clarkclive.github.io/WaveBoard/?view=library) · [实验手册](labs.md) · [返回首页](../README.md)
 
-首页直接进入工作台。首次使用会自动运行 [AXI4-Stream 流水线](https://clarkclive.github.io/WaveBoard/?lab=stream)，再次访问会打开上次的工程。点击左上角 WaveBoard 查看[我的工程](https://clarkclive.github.io/WaveBoard/?view=projects)。按 **Ctrl / ⌘ + K** 可搜索文件、实验和操作。多窗口修改同一工程时，如果另一窗口先保存，当前窗口会提示另存副本。保留冲突副本后再离开页面。
+[首页](https://clarkclive.github.io/WaveBoard/?view=home)可选专业工作台或电路游乐场。左上角的 WaveBoard 标志会回到选择页。进入专业工作台后，首次使用会自动运行 [AXI4-Stream 流水线](https://clarkclive.github.io/WaveBoard/?lab=stream)，再次访问会打开上次的工程。点击工程名或从「…」菜单查看[我的工程](https://clarkclive.github.io/WaveBoard/?view=projects)。按 **Ctrl / ⌘ + K** 可搜索文件、实验和操作。按 **Ctrl / ⌘ + Shift + F** 查找当前工程的源码和测试台内容，支持区分大小写、完整标识符和文件类型筛选。多窗口修改同一工程时，如果另一窗口先保存，当前窗口会提示另存副本。保留冲突副本后再离开页面。
 
 [版本快照](revisions.md) · [排错挑战](challenges.md) · [音乐工作站](pulse.md) · [组合逻辑等价验证](formal.md) · [复现与报告](review.md)
 
@@ -56,6 +56,8 @@ endmodule
 
 ## 怎样发现一次回归
 
+点 **验证 → 回归测试** 可在不同种子下重复运行带自检的测试台。用[回归手册](regression.md)里的示例了解输入参数、逐例判定与单个种子的重放流程。需要检查一个时间点时，进入 **验证 → 波形与等价验证**。
+
 [打开 ALU](https://clarkclive.github.io/WaveBoard/?lab=alu)，进入「验证」。批量测试使用相同的测试平台，每行从初始状态独立运行一次。设输入为 0 ns，采样为 10 ns，目标为 `tb.led`。
 
 ```text
@@ -80,7 +82,7 @@ FF,0
 - VCD 的时间以文件的最小时间单位为一格。验证表单里的数值以格为单位。交互模板采用 1 ns。
 - 定点值读取该时刻所有更新结束后的值。稳定、无未知态检查包含起点和终点。变化次数统计 `(起点, 终点]`。
 - 固定基准后，再修改代码或开关。比较要求两个波形的时间单位相同，按信号完整标识对齐，并在共同区间找出各自第一处不同。X、Z 按位比较。
-- 打开旧波形不会还原代码。历史和基准只留在当前工程会话中。外部 VCD 可用当前工程的断言核对，开发板输入只读。
+- 打开旧波形不会还原代码。历史与验证页临时固定的波形只在本次会话可用。跨会话比较请到 **设计 → 历史与基准** [另存一份基准](golden.md)。外部 VCD 可用当前工程的断言核对，开发板输入只读。
 
 ### 定位跨时钟周期的故障
 

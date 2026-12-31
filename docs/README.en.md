@@ -1,10 +1,26 @@
 # WaveBoard
 
-[Open Studio](https://clarkclive.github.io/WaveBoard/) · [AXI4-Stream example](https://clarkclive.github.io/WaveBoard/?lab=stream) · [Project library](https://clarkclive.github.io/WaveBoard/?view=library) · [Portable download](https://clarkclive.github.io/WaveBoard/WaveBoard-Studio.zip) · [中文](../README.md)
+[Studio](https://clarkclive.github.io/WaveBoard/?view=studio) · [Playground](https://clarkclive.github.io/WaveBoard/?view=learn) · [AXI4-Stream example](https://clarkclive.github.io/WaveBoard/?lab=stream) · [Project library](https://clarkclive.github.io/WaveBoard/?view=library) · [Portable download](https://clarkclive.github.io/WaveBoard/WaveBoard-Studio.zip) · [中文](../README.md)
 
-WaveBoard is a browser-based FPGA debugging workspace. Run Icarus Verilog and Yosys locally in WebAssembly. Probe nets from the source editor, follow handshakes into a waveform and reduce a failing test to a single stall. Use the language control in the top bar to switch to English.
+[![Choose FPGA Studio or the circuit playground](workspaces-en.png)](https://clarkclive.github.io/WaveBoard/?view=home)
 
-[![RTL, signal watches, live transfer monitor and waveform](studio-en.png)](https://clarkclive.github.io/WaveBoard/?lab=stream)
+WaveBoard runs Icarus Verilog and Yosys locally in WebAssembly. Choose a workspace, or opt in to opening your favorite on future visits. Click the WaveBoard mark to switch. Use **EN** on the start page or **More actions → English** in Studio to change languages.
+
+## Learn with a circuit you can take apart
+
+Try [Eight lights](https://clarkclive.github.io/WaveBoard/?view=learn&game=bits) to see how 4 and 1 encode 5. Wire up a light sensor in [Beacon Circuit](https://clarkclive.github.io/WaveBoard/?view=learn&game=beacon) or step through rising edges in [Clock Courier](https://clarkclive.github.io/WaveBoard/?view=learn&game=courier). Each game has six levels. Icarus checks your circuit and inputs. Open a solved level as a separate Studio project and change the Verilog to see what happens.
+
+[![Beginner games and interactive labs](playground.png)](https://clarkclive.github.io/WaveBoard/?view=learn)
+
+## Repeat a failure from the exact sources and seed
+
+[Run the original PCM meter](https://clarkclive.github.io/WaveBoard/?view=studio&tool=regression) with the default 16 seeds and 96 cycles. Seeds 5, 7 and 15 expose the same signed corner case. At 296 ns on seed 5, −128 produces `0x80` where the saturated magnitude should be `0x7f`. Export the case or replay it in a separate project. Choose the fixed version and repeat the sweep to see all three cases recover. The [testbench contract](regression.md) also works with your projects. A passing batch covers only the inputs tested.
+
+To keep a known-good waveform across sessions, choose **Traces** in Design and save a named baseline. Run the edited project, compare against the saved capture and jump to the first difference. Matching requires the same time resolution and end time. Check which displayed signals matched before drawing conclusions.
+
+Use **Ctrl / ⌘ + Shift + F** to search across files and jump to a line. Change font size, line spacing, wrapping and paper or dark colors in **More actions → Editor appearance**. Focus the editor with its expand icon and press **Esc** to return.
+
+[![Source editor, live transfer monitor and waveform](studio-en.png)](https://clarkclive.github.io/WaveBoard/?lab=stream)
 
 ## 24 beats in. 24 beats out. Four are wrong.
 
@@ -87,7 +103,7 @@ The second example uses the deliberately faulty lab and should exit with code 1.
 
 The [portable ZIP](https://clarkclive.github.io/WaveBoard/WaveBoard-Studio.zip) includes the simulation and synthesis engines. Extract it and run `node start.mjs` using Node.js 24. Open `http://127.0.0.1:4178/`. No npm install is needed. Links for sharing scenes and patterns are generated locally and point to the public demo. For VCD playback alone, save and open the [standalone HTML viewer](https://clarkclive.github.io/WaveBoard/WaveBoard.html). It includes [four recorded examples](examples.md#english).
 
-Projects live in the current browser profile and origin. Export project ZIPs before clearing storage or switching hosts. Trace history and pinned baselines last only for the current session. The ZIP format supports up to 64 source/data files and 2 MiB of source text. The VCD limit is 32 MiB. Large jobs may exhaust memory before output limits are checked. Review third-party projects before running them.
+Projects live in the current browser profile and origin. Export project ZIPs before clearing storage or switching hosts. Recent traces are session-only. Named waveform baselines (4 per project, 32 MiB total) and regression history (up to 12 batches, 16 MiB total) persist locally outside the project ZIP. Export any required VCD files and test cases separately. The ZIP format supports up to 64 source/data files and 2 MiB of source text. The VCD limit is 32 MiB. Large jobs may exhaust memory before output limits are checked. Review third-party projects before running them.
 
 ## Build and automate
 
@@ -101,6 +117,7 @@ npm run dev
 ```
 
 ```sh
+npm run regress -- demo --fixed --out .local/pcm-check
 npm run wb -- stream stream --out .local/stream
 npm run wb -- properties fifo --out .local/properties
 npm run wb -- reduce stream --fault --out .local/reduced

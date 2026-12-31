@@ -1,3 +1,4 @@
+import { view } from './navigate.ts'
 import { test, expect } from '@playwright/test'
 import { formalLab } from '../src/formal/index.ts'
 
@@ -7,11 +8,10 @@ test('SAT finds the missing boundary, rechecks a repair and clears outdated resu
   test.setTimeout(125000)
   await page.goto('/?lab=equiv')
   await expect(page.locator('.runbar')).toContainText('4/4', { timeout: 20000 })
-  const verify = page.getByTestId('view-verify')
   const run = page.getByTestId('formal-run')
   const status = page.getByTestId('formal-status')
   const witness = page.getByTestId('formal-witness')
-  await verify.click()
+  await view(page, 'verify')
   await expect(page.getByTestId('formal-reference')).toHaveValue('sat_ref')
   await expect(page.getByTestId('formal-candidate')).toHaveValue('sat_add')
   await run.click()
@@ -30,7 +30,7 @@ test('SAT finds the missing boundary, rechecks a repair and clears outdated resu
     await editor.click()
     await page.keyboard.press('Control+a')
     await page.keyboard.insertText(text)
-    await verify.click()
+    await view(page, 'verify')
     await expect(status).toHaveAttribute('data-status', 'idle')
     await expect(witness).toHaveCount(0)
   }

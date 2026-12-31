@@ -61,7 +61,7 @@ export function Compare({
           <option value={0}>{t('选择历史运行…', 'Choose a run…')}</option>
           {captures.map((c) => (
             <option key={c.serial} value={c.serial}>
-              #{c.serial} · {c.name}
+              {c.serial === -1 ? t('已保存', 'Saved') : '#' + c.serial} · {c.name}
             </option>
           ))}
         </select>

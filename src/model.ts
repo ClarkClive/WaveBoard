@@ -60,7 +60,7 @@ export function initialSignals(signals: Signal[], demo?: Demo) {
   const names = new Set(signals.map((s) => signalName(s).toLowerCase()))
   const stream = names.has('s_valid') && names.has('m_data') && names.has('m_ready')
   const order = stream
-    ? ['clk', 's_data', 's_valid', 's_ready', 'm_data', 'm_valid', 'm_ready', 'm_last', 's_last', 'rst']
+    ? ['clk', 's_data', 'm_data', 'm_valid', 'm_ready', 'm_last', 's_valid', 's_ready', 's_last', 'rst']
     : names.has('sclk') && names.has('mosi')
       ? ['cs_n', 'sclk', 'mosi', 'miso', 'led', 'sw']
       : names.has('sda') && names.has('scl')

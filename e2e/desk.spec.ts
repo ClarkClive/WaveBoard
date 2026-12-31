@@ -1,12 +1,14 @@
+import { view } from './navigate.ts'
 import { expect, test, type Page } from '@playwright/test'
 const ready = async (page: Page) =>
   expect(page.getByTestId('monitor')).toContainText('54.55', { timeout: 25000 })
 test('the default workspace links a reproducible failure to the correct clock and source line', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/?view=studio')
   await ready(page)
   await expect(page.locator('.runbar')).toContainText('6/6')
+  await page.getByRole('button', { name: '项目文件', exact: true }).click()
   await expect(page.getByTestId('watches')).toContainText('tb.m_data')
   await page.getByTestId('inject').click()
   await expect(page.locator('.runbar')).toContainText('5/6', { timeout: 15000 })
@@ -24,8 +26,9 @@ test('the default workspace links a reproducible failure to the correct clock an
 test('probe from the editor requires explicit net selection and remembers the watch list', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/?view=studio')
   await ready(page)
+  await page.getByRole('button', { name: '项目文件', exact: true }).click()
   const source = page.locator('.cm-content')
   // CodeMirror leaves plain identifiers in text nodes, sometimes alongside punctuation.
   const point = await source
@@ -63,7 +66,7 @@ test('probe from the editor requires explicit net selection and remembers the wa
   await expect(page.getByTestId('watches')).toContainText('tb.dut.s_data')
 })
 test('keyboard splitters persist proportions and can be reset', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?view=studio')
   await ready(page)
   const splitter = page.getByRole('separator', { name: '调整编辑器宽度' })
   await splitter.press('ArrowLeft')
@@ -77,7 +80,7 @@ test('keyboard splitters persist proportions and can be reset', async ({ page })
 test('a new engineer can switch project and restore the selection from the root address', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/?view=studio')
   await ready(page)
   await page.getByTestId('projects').click()
   await page.locator('.quick-find input').fill('fifo')
@@ -85,17 +88,17 @@ test('a new engineer can switch project and restore the selection from the root 
   await page.getByTestId('lab-fifo').click()
   await expect(page.getByTestId('projects')).toContainText(/FIFO/i)
   await expect(page.locator('.save-state')).toContainText('本地已保存')
-  await page.goto('/')
+  await page.goto('/?view=studio')
   await expect(page.getByTestId('projects')).toContainText(/FIFO/i)
   await expect(page.locator('.runbar')).toContainText('6/6', { timeout: 15000 })
 })
 test('compact navigation remains reachable on a 360px wide screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
-  await page.goto('/')
+  await page.goto('/?view=studio')
   await ready(page)
   for (const tool of ['design', 'stream', 'properties', 'paths', 'reducer', 'design']) {
-    await page.getByTestId('view-' + tool).click()
-    await expect(page.getByTestId('view-' + tool)).toHaveAttribute('aria-pressed', 'true')
+    await view(page, tool)
+    await expect(page.locator('.studio')).toHaveClass(new RegExp('page-' + tool))
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
   }
 })
@@ -103,7 +106,7 @@ test('compact navigation remains reachable on a 360px wide screen', async ({ pag
 test('compare runs on visible channels and brush a smaller window from the activity overview', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/?view=studio')
   await ready(page)
   await page.getByTestId('inject').click()
   await expect(page.locator('.runbar')).toContainText('5/6', { timeout: 15000 })
@@ -133,11 +136,11 @@ test('compare runs on visible channels and brush a smaller window from the activ
 
 test('loading a demonstration from an analyzer stays on that tool', async ({ page }) => {
   await page.goto('/?lab=orbit')
-  await page.getByTestId('view-properties').click()
+  await view(page, 'properties')
   await page.locator('.view-heading .example-switch').click()
   await expect(page.getByTestId('property-status')).toHaveText('通过', { timeout: 15000 })
   await expect(page.getByTestId('projects')).toContainText('AXI4-Stream')
-  await page.getByTestId('view-paths').click()
+  await view(page, 'paths')
   await page.locator('.view-heading .example-switch').click()
   await expect(page.getByTestId('paths')).toBeVisible()
   await expect(page.getByTestId('projects')).toContainText('PWM')
@@ -146,7 +149,7 @@ test('loading a demonstration from an analyzer stays on that tool', async ({ pag
 test('immediate exit to the library waits for the edited draft, then restores the exact version', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/?view=studio')
   await ready(page)
   await expect(page.locator('.save-state')).toContainText('本地已保存')
   await page.locator('.cm-content').press('Control+Home')

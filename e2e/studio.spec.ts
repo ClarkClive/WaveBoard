@@ -1,9 +1,9 @@
+import { view } from './navigate.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { unzipSync, strFromU8 } from 'fflate'
 import { readFile } from 'node:fs/promises'
 
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
-const view = (p: Page, id: string) => p.getByTestId('view-' + id).click()
 const lab = async (p: Page, id: string) => {
   await p.getByTestId('projects').click()
   await p.getByTestId('lab-' + id).click()

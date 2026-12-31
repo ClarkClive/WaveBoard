@@ -1,5 +1,7 @@
 # WaveBoard CLI
 
+批量运行自检测试台可用 `npm run regress -- demo --fixed`。参阅[回归测试与退出码](regression.md)。
+
 [English](#english)
 
 在 WaveBoard 源码目录使用 Node.js 24。首次安装依赖运行 `npm ci`。CLI 直接调用项目中的 Icarus、Yosys 和波形分析代码，无需启动网页。

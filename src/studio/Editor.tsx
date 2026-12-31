@@ -6,6 +6,8 @@ import {
   FileCode2,
   ChevronDown,
   PanelLeft,
+  Expand,
+  Shrink,
   Settings2,
   Braces,
   FileText,
@@ -31,6 +33,9 @@ import {
 } from './project.ts'
 
 type Props = {
+  reading: import('./Reading.tsx').Reading
+  focusMode: boolean
+  toggleFocus: () => void
   t: T
   watches?: import('react').ReactNode
   probe: (token: string) => void
@@ -42,9 +47,31 @@ type Props = {
   settings: () => void
   notify: (s: string) => void
 }
-export function Editor({ watches, probe, t, p, patch, jump, go, diagnostics, settings, notify }: Props) {
+export function Editor({
+  reading,
+  focusMode,
+  toggleFocus,
+  watches,
+  probe,
+  t,
+  p,
+  patch,
+  jump,
+  go,
+  diagnostics,
+  settings,
+  notify,
+}: Props) {
   const [wide, setWide] = useState(() => window.innerWidth > 1040)
-  const [panes, setPanes] = useState({ wide: true, narrow: false })
+  const [panes, setPanes] = useState(() => {
+    let wide = false
+    try {
+      wide = localStorage.getItem('wb:tree') === 'visible'
+    } catch {
+      /* optional */
+    }
+    return { wide, narrow: false }
+  })
   const size = wide ? 'wide' : 'narrow'
   const open = panes[size]
   useEffect(() => {
@@ -150,7 +177,15 @@ export function Editor({ watches, probe, t, p, patch, jump, go, diagnostics, set
     <section className="editor-pane panel">
       <div className="files-bar">
         <button
-          onClick={() => setPanes({ ...panes, [size]: !open })}
+          onClick={() => {
+            setPanes({ ...panes, [size]: !open })
+            if (wide)
+              try {
+                localStorage.setItem('wb:tree', !open ? 'visible' : 'hidden')
+              } catch {
+                /* optional */
+              }
+          }}
           aria-pressed={open}
           aria-label={t('项目文件', 'Project files')}
           title={t('项目文件', 'Project files')}
@@ -170,6 +205,14 @@ export function Editor({ watches, probe, t, p, patch, jump, go, diagnostics, set
         </button>
         <button onClick={() => setEdit('edit')} aria-label={t('当前文件设置', 'File settings')}>
           <Settings2 />
+        </button>
+        <button
+          data-testid="focus-editor"
+          aria-pressed={focusMode}
+          onClick={toggleFocus}
+          title={focusMode ? t('退出专注 (Esc)', 'Exit focus (Esc)') : t('专注编辑', 'Focus editor')}
+        >
+          {focusMode ? <Shrink /> : <Expand />}
         </button>
       </div>
       <div className="editor-body">
@@ -216,8 +259,17 @@ export function Editor({ watches, probe, t, p, patch, jump, go, diagnostics, set
             </button>
           </aside>
         )}
-        <article className="code-wrap">
+        <article
+          className={'code-wrap' + (reading.paper ? ' code-paper' : '')}
+          style={
+            {
+              '--read-size': reading.size + 'px',
+              '--read-line': reading.line,
+            } as import('react').CSSProperties
+          }
+        >
           <Code
+            reading={reading}
             probe={probe}
             file={current}
             change={(text) => change({ text })}

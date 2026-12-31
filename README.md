@@ -1,8 +1,9 @@
 <p align="center"><img src="public/waveboard.svg" width="56" alt="" /></p>
 <h1 align="center">WaveBoard</h1>
-<p align="center">FPGA 调试工作台 · 在浏览器里运行 Verilog，从一笔错误传输追到触发它的那一拍。</p>
+<p align="center">一套浏览器里的 FPGA 工作台和电路游乐场。从点亮第一盏灯，到重放一次失败的仿真。</p>
 <p align="center">
-  <a href="https://clarkclive.github.io/WaveBoard/"><strong>进入工作台</strong></a> ·
+  <a href="https://clarkclive.github.io/WaveBoard/?view=studio"><strong>专业工作台</strong></a> ·
+  <a href="https://clarkclive.github.io/WaveBoard/?view=learn"><strong>电路游乐场</strong></a> ·
   <a href="https://clarkclive.github.io/WaveBoard/?lab=stream">打开流水线示例</a> ·
   <a href="docs/labs.md">实验手册</a> ·
   <a href="https://clarkclive.github.io/WaveBoard/WaveBoard-Studio.zip">下载离线版</a> ·
@@ -10,9 +11,32 @@
 </p>
 <p align="center"><a href="https://github.com/ClarkClive/WaveBoard/actions/workflows/pages.yml"><img alt="测试与部署" src="https://github.com/ClarkClive/WaveBoard/actions/workflows/pages.yml/badge.svg"></a></p>
 
-[![WaveBoard 工作台。左侧监视端口，中间编辑 RTL，右侧检查传输，底部是同一份仿真的波形](docs/studio.png)](https://clarkclive.github.io/WaveBoard/?lab=stream)
+[![WaveBoard 5.0 的两个入口。左侧为专业工作台，右侧为电路游乐场](docs/workspaces.png)](https://clarkclive.github.io/WaveBoard/?view=home)
 
-WaveBoard 在本机用 WebAssembly 运行 **Icarus Verilog** 和 **Yosys**。从多文件编辑、仿真到波形分析、逻辑综合与等价验证，都可以在同一个工程中完成。无需注册。工程和快照保存在当前浏览器，运行历史只保留在当前会话。
+WaveBoard 在本机用 WebAssembly 运行 **Icarus Verilog** 和 **Yosys**。从多文件编辑、仿真到波形分析、逻辑综合与等价验证，都可以在同一个工程中完成。无需注册。第一次进入时选一个空间，点左上角标志随时切换。勾选「下次直接进入所选空间」可以跳过选择页。
+
+## 第一次接触电路？
+
+[八盏小灯](https://clarkclive.github.io/WaveBoard/?view=learn&game=bits)从凑出 5 开始。试着打开 4 和 1，再看开关组合怎么变成 `00000101`。然后试试两条各六关的路线。
+
+| [点亮灯塔](https://clarkclive.github.io/WaveBoard/?view=learn&game=beacon) | [时钟快递](https://clarkclive.github.io/WaveBoard/?view=learn&game=courier) |
+| --- | --- |
+| [![为灯塔接入非门，验证日光传感器的两个状态](docs/beacon.png)](docs/beacon.md) | [![编辑每一拍的数据，观察寄存器传递包裹](docs/courier.png)](docs/courier.md) |
+| 天黑时，传感器输出 0。怎样让灯亮起来？切换输入、选逻辑门，看真值表中哪些情况还没通过。[接线指南](docs/beacon.md) | 填好发货单，走一拍，跟着时钟上升沿看数据移动。后面会遇到使能和复位。[第一趟怎么送](docs/courier.md) |
+
+两款游戏都会把你的操作转成 Verilog 和测试台，交给 Icarus 验收。通关后可以把电路作为独立工程打开，修改源码、重新仿真，对照刚才的结果看波形。
+
+## 修改 RTL 后，怎么复现上周的失败？
+
+[打开回归测试](https://clarkclive.github.io/WaveBoard/?view=studio&tool=regression)，在 **PCM 示例 · 原版** 运行默认 16 个种子。遇到 −128 时，8 位绝对值需要饱和到 127。种子 5 在 **296 ns** 暴露了错误，实际输出 `0x80`，预期 `0x7F`。点进这一行可以重放同一份源码和输入，也可以导出工程 ZIP。
+
+[![PCM 回归结果，种子 5、7、15 失败。可查看失败输入与重放入口](docs/regression.png)](docs/regression.md)
+
+切换到修正版，保持参数再次运行，检查 **转通过 3**。自己的测试台也能接入[种子回归接口](docs/regression.md)。每个工程在本机保留最近 12 批记录，总量最多 16 MiB。全通过只代表本批输入通过。
+
+想保留一份正常波形，在设计页点 **历史与基准**，给当前采集命名并保存。以后重新打开同一工程，运行新版，再点 **对比 → 首个差异**。每个工程可保存 [4 份基准](docs/golden.md)，合计 32 MiB。基准和回归记录保存在当前浏览器，不随工程 ZIP 迁移。清理站点数据前请另行备份。
+
+[![工作台。左侧编辑 RTL，右侧检查传输，底部是同一次仿真的波形](docs/studio.png)](https://clarkclive.github.io/WaveBoard/?lab=stream)
 
 ## 进了 24 笔，出了 24 笔。为什么数据还是错了？
 
@@ -20,20 +44,22 @@ WaveBoard 在本机用 WebAssembly 运行 **Icarus Verilog** 和 **Yosys**。从
 
 | 时间 | 在哪里看 | 发生了什么 |
 | --- | --- | --- |
-| 45 ns | 事务 → 02 | 入口接收 `0xA102`。序号从 0 开始。 |
+| 45 ns | 分析 → 数据流事务 → 02 | 入口接收 `0xA102`。序号从 0 开始。 |
 | 65 ns | 波形 → 选择故障前的运行 → 首个差异 | 下游尚未就绪。错误版提前用 `0xA103` 覆盖了出口寄存器。 |
-| 75 ns | 时序断言 → M · DATA | 按 74 ns 的沿前采样值判定，阻塞期间的数据已经改变。 |
-| 95 ns | 事务 → 异常 | 下游恢复接收。错误数据完成握手，和入口记录不一致。 |
+| 75 ns | 验证 → 时序断言 → M · DATA | 按 74 ns 的沿前采样值判定，阻塞期间的数据已经改变。 |
+| 95 ns | 分析 → 数据流事务 → 异常 | 下游恢复接收。错误数据完成握手，和入口记录不一致。 |
 
 [![两次 Icarus 仿真的区间对比。输出数据有四段偏差，握手信号则保持一致](docs/compare.png)](docs/stream.md)
 
-切到 **缩减**，点 **开始缩减**。本例经过五次 Icarus 仿真，能把 11 个阻塞周期缩到 **1 个**。只保留 65 ns 的反压，仍会在 75 ns 检出相同的保持错误。删除这一项后错误消失。可导出带试验记录的工程 ZIP，或打开独立副本。回到原工程的设计页，恢复门控并再次仿真。
+切到 **验证 → 缩减激励**，点 **开始缩减**。本例经过五次 Icarus 仿真，能把 11 个阻塞周期缩到 **1 个**。只保留 65 ns 的反压，仍会在 75 ns 检出相同的保持错误。删除这一项后错误消失。可导出带试验记录的工程 ZIP，或打开独立副本。回到原工程的设计页，恢复门控并再次仿真。
 
 [![缩减器的五次试验与单项删除验证](docs/reduction.png)](docs/reducer.md)
 
 逐项删除检验给出 `1-minimal` 保证，其他组合可能更小。若运行超时、结果不确定或预算耗尽，报告会标明状态。[读懂握手时序](docs/stream.md) · [断言语法](docs/properties.md) · [缩减策略](docs/reducer.md)
 
 ## 调试自己的设计
+
+打开 **… → 代码阅读偏好**，调整纸张或深色背景、字号、行距和长行换行。编辑器右上角可切换[专注编辑](docs/paper.png)，按 **Esc** 退出。**Ctrl / ⌘ + Shift + F** 可以查找整个工程，筛选源文件或测试台，用方向键选中一行再按回车跳转。
 
 用 **Ctrl / ⌘ + K** 查找文件、操作或实验，**Ctrl / ⌘ + Enter** 运行仿真。按住 **Alt** 点击源码中的信号名，或将光标放在名字上按 **Alt + Enter**。同名信号会列出完整层级，选定后可以加入监视列表。拖动分隔条调整面板，聚焦分隔条后也可以使用方向键调整、Home 复原。
 
@@ -61,7 +87,7 @@ WaveBoard 在本机用 WebAssembly 运行 **Icarus Verilog** 和 **Yosys**。从
 
 ## 13 个工程模板和 6 道排错题
 
-[工程库](https://clarkclive.github.io/WaveBoard/?view=library)按用途和难度筛选。每个模板链接都会生成可编辑副本，刷新会恢复该副本。直接进入[工作台](https://clarkclive.github.io/WaveBoard/)会尝试恢复上次使用的工程。
+[工程库](https://clarkclive.github.io/WaveBoard/?view=library)按用途和难度筛选。每个模板链接都会生成可编辑副本，刷新会恢复该副本。直接进入[工作台](https://clarkclive.github.io/WaveBoard/?view=studio)会尝试恢复上次使用的工程。
 
 - **数据通路**　[AXI4-Stream](https://clarkclive.github.io/WaveBoard/?lab=stream) · [FIFO](https://clarkclive.github.io/WaveBoard/?lab=fifo) · [饱和加法器](https://clarkclive.github.io/WaveBoard/?lab=equiv&focus=feature)
 - **通信接口**　[UART](https://clarkclive.github.io/WaveBoard/?lab=uart) · [SPI](https://clarkclive.github.io/WaveBoard/?lab=spi) · [I²C](https://clarkclive.github.io/WaveBoard/?lab=i2c)
@@ -87,6 +113,7 @@ npm run dev
 ## 命令行与持续集成
 
 ```sh
+npm run regress -- demo --fixed --out .local/pcm-check
 npm run wb -- stream stream --out .local/stream
 npm run wb -- properties fifo --out .local/properties
 npm run wb -- paths pwm --out .local/paths
@@ -105,7 +132,7 @@ npm run wb -- replay review.zip --out .local/replay
 
 第一条命令使用故意带缺陷的示例，预期得到 `different` 和退出码 1。第二条读取你导出的复现包。请先审阅收到的工程。包内哈希只检查文件一致性，无法验证发送者身份。
 
-[GitHub Actions](.github/workflows/pages.yml)会运行单元与集成测试、逐像素检查 VGA 预览、仿真并综合 13 个实验、复核分析命令、构建离线包，然后进行浏览器测试。详见[开发说明](docs/workflow.md)、[参与贡献](CONTRIBUTING.md)与[版本记录](CHANGELOG.md)。
+[GitHub Actions](.github/workflows/pages.yml)会运行单元与集成测试、逐像素检查 VGA 预览、仿真并综合 13 个实验、复核分析命令并用同一批种子核对 PCM 故障与修复、构建离线包，然后进行浏览器测试。详见[开发说明](docs/workflow.md)、[参与贡献](CONTRIBUTING.md)与[版本记录](CHANGELOG.md)。
 
 ## 适用范围
 

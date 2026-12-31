@@ -5,6 +5,7 @@ import { unpack } from '../src/studio/project.ts'
 const dialog = (page: Page) => page.locator('.revisions')
 const button = (page: Page, name: string) => dialog(page).getByRole('button', { name, exact: true })
 async function open(page: Page) {
+  await page.getByTestId('options').click()
   await page.getByTestId('revisions').click()
   await expect(dialog(page)).toBeVisible()
 }

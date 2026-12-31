@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState, useMemo, lazy, Suspense } from 'react'
 import {
   ListMinus,
-  Library,
-  ArrowLeftRight,
+  Ellipsis,
+  AppWindow,
+  GraduationCap,
   ScanLine,
-  Waypoints,
-  Timer,
   Layers3,
   PanelRightOpen,
   Archive,
@@ -16,18 +15,15 @@ import {
   Activity,
   ArrowUpRight,
   BookOpen,
-  Box,
   Check,
   ChevronDown,
   CircuitBoard,
-  CodeXml,
   FileInput,
   FolderOpen,
   Languages,
   LoaderCircle,
   PanelLeft,
   Play,
-  Radio,
   Save,
   Settings2,
   Square,
@@ -82,6 +78,16 @@ import { formalLab } from '../formal/index.ts'
 import './studio.css'
 import './small.css'
 import './desk.css'
+import './workspace.css'
+import { useReading, ReadingDialog } from './Reading.tsx'
+import { Rail, Menu, titles, type Screen } from './Navigation.tsx'
+import { Find } from './Find.tsx'
+import { Goldens } from '../golden/Goldens.tsx'
+import { clearGoldens, type GoldenCapture } from '../golden/store.ts'
+import { clearCampaigns } from '../regression/history.ts'
+const Regression = lazy(() =>
+  import('../regression/Regression.tsx').then((m) => ({ default: m.Regression })),
+)
 import { StreamMonitor, ProbePanel, type Probe } from './Monitor.tsx'
 import { createCursor, Watch, useWatch } from './Watch.tsx'
 import { candidates } from './instruments.ts'
@@ -102,18 +108,9 @@ const Synthesis = lazy(() => import('../synthesis/Synthesis.tsx'))
 const Hardware = lazy(() => import('../hardware/Hardware.tsx'))
 const Protocols = lazy(() => import('../protocols/Protocols.tsx'))
 const nothing: Diagnostic[] = []
-type Screen =
-  | 'reducer'
-  | 'stream'
-  | 'paths'
-  | 'properties'
-  | 'design'
-  | 'wave'
-  | 'verify'
-  | 'protocols'
-  | 'synthesis'
-  | 'hardware'
 type Overlay =
+  | 'find'
+  | 'reading'
   | 'revisions'
   | 'review'
   | 'commands'
@@ -222,23 +219,7 @@ export default function Shell() {
           ? { time: pixelTime(scene) }
           : intentFor(item, params.get('focus') === 'feature')
         const area = params.get('tool')
-        if (
-          !scene &&
-          lab &&
-          area &&
-          [
-            'paths',
-            'reducer',
-            'properties',
-            'stream',
-            'design',
-            'wave',
-            'verify',
-            'synthesis',
-            'hardware',
-            'protocols',
-          ].includes(area)
-        ) {
+        if (!scene && lab && area && Object.hasOwn(titles(t), area)) {
           intent.screen = area as Screen
           intent.panel = undefined
         }
@@ -251,11 +232,22 @@ export default function Shell() {
           items.find((q) => q.id === last) ??
           items[0] ??
           home()
+        const area = params.get('tool')
+        const screen = area && Object.hasOwn(titles(t), area) ? (area as Screen) : undefined
+        let handoff = false
+        if (params.has('from') && selected.id === params.get('resume')) {
+          try {
+            handoff = sessionStorage.getItem('wb:from-game') === JSON.stringify(selected)
+            sessionStorage.removeItem('wb:from-game')
+          } catch {
+            /* manual run */
+          }
+        }
         setProjects(items.length ? items : [selected])
         choose({
           id: selected.id,
-          run: sameSample(selected) || streamMode(selected) === 'fault',
-          intent: params.get('panel') === 'projects' ? { panel: 'projects' } : {},
+          run: handoff || sameSample(selected) || streamMode(selected) === 'fault',
+          intent: params.get('panel') === 'projects' ? { panel: 'projects' } : { screen },
         })
       }
       if (url.search || url.hash) history.replaceState(null, '', './?view=studio')
@@ -360,6 +352,8 @@ export default function Shell() {
     if (id !== active?.id)
       void removeProject(id).then(
         () => {
+          void clearGoldens(id).catch(() => report('error'))
+          void clearCampaigns(id).catch(() => report('error'))
           void clearSnapshots(id).catch(() => report('error'))
           setProjects((items) => items.filter((item) => item.id !== id))
           try {
@@ -428,18 +422,25 @@ function Lab({
     e.preventDefault()
     void leave(e.currentTarget.href)
   }
+  const appearance = useReading()
+  const [focusMode, setFocusMode] = useState(false)
+  useEffect(() => {
+    if (!focusMode) return
+    const end = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('dialog[open],.nav-pop,.cm-tooltip'))
+        setFocusMode(false)
+    }
+    document.addEventListener('keydown', end)
+    return () => document.removeEventListener('keydown', end)
+  }, [focusMode])
   const [screen, show] = useState<Screen>(intent?.screen ?? 'design')
   const [mounted, keep] = useState<Set<Screen>>(() => new Set())
   useEffect(() => {
-    if (['properties', 'paths', 'reducer'].includes(screen))
+    if (['properties', 'paths', 'reducer', 'regression'].includes(screen))
       keep((prev) => (prev.has(screen) ? prev : new Set([...prev, screen])))
     window.scrollTo(0, 0)
-    const active = document.querySelector<HTMLElement>('.studio-tabs [aria-pressed=true]')
-    if (active && window.innerWidth <= 840) {
-      const rect = active.getBoundingClientRect()
-      if (rect.left < 0 || rect.right > window.innerWidth)
-        active.parentElement!.scrollLeft = active.offsetLeft - window.innerWidth / 2 + rect.width / 2
-    }
+    if (screen === 'synthesis') synth(true)
+    if (screen !== 'design') setFocusMode(false)
   }, [screen])
   const [overlay, dialog] = useState<Overlay | undefined>(intent?.panel)
   const { vars, splitters } = useSplits(t)
@@ -450,6 +451,7 @@ function Lab({
   const [busy, start] = useState<'compile' | 'run' | 'read'>()
   const [result, finish] = useState<RunResult & { signature: string }>()
   const [file, load] = useState<RecordFile>()
+  const [golden, pickGolden] = useState<GoldenCapture>()
   const [history, record] = useState<RecordFile[]>([])
   const [jump, focus] = useState<Jump>()
   const [message, notify] = useState('')
@@ -510,6 +512,7 @@ function Lab({
     }
     const matches = candidates(file.trace, query)
     const s = matches.length === 1 ? matches[0] : undefined
+    setFocusMode(false)
     setProbe({ query, id: s?.id })
     if (s) pinSignal({ id: s.id })
     show('design')
@@ -678,6 +681,12 @@ function Lab({
     function key(e: KeyboardEvent) {
       if (e.defaultPrevented || !(e.ctrlKey || e.metaKey) || document.querySelector('dialog[open]'))
         return
+      if (e.shiftKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault()
+        e.stopPropagation()
+        dialog('find')
+        return
+      }
       if (e.key.toLowerCase() === 'k') {
         e.preventDefault()
         e.stopPropagation()
@@ -697,29 +706,11 @@ function Lab({
     window.addEventListener('keydown', key, true)
     return () => window.removeEventListener('keydown', key, true)
   })
-  const heading = {
-    design: t('设计', 'Design'),
-    wave: t('波形', 'Waves'),
-    stream: t('事务', 'Stream'),
-    properties: t('时序断言', 'Temporal'),
-    reducer: t('缩减', 'Reduce'),
-    paths: t('路径', 'Paths'),
-    verify: t('验证', 'Verify'),
-    protocols: t('协议', 'Protocols'),
-    synthesis: t('综合', 'Synthesis'),
-    hardware: t('硬件', 'Hardware'),
-  }
-  const tabs = {
-    design: CodeXml,
-    wave: Activity,
-    stream: ArrowLeftRight,
-    protocols: Radio,
-    verify: TestTube2,
-    properties: Timer,
-    reducer: ListMinus,
-    synthesis: Box,
-    paths: Waypoints,
-    hardware: CircuitBoard,
+  const heading = titles(t)
+  function chooseView(v: Screen) {
+    setFocusMode(false)
+    show(v)
+    if (v === 'verify' && p.top === formalLab.design.top) viewProof(true)
   }
   const close = () => dialog(undefined)
   const exportWave = () => {
@@ -747,6 +738,13 @@ function Lab({
     }
     if (!busy) add(['运行仿真', 'Simulate'], () => void run(), 'icarus', 'Ctrl Enter')
     else add(['停止', 'Stop'], stop)
+    if (!busy) add(['编译检查', 'Compile'], () => void run(p, true), 'check syntax')
+    add(['导入波形', 'Import VCD'], () => input.current?.click())
+    add(['切换工作空间', 'Switch workspace'], () => void leave('./?view=home'))
+    add(['电路游乐场', 'Playground'], () => void leave('./?view=learn'))
+    add(['全工程查找', 'Find in project'], () => dialog('find'), 'search 搜索', 'Ctrl Shift F')
+    add(['波形历史与基准', 'Traces and baselines'], () => dialog('runs'), 'golden 波形对比')
+    add(['代码阅读偏好', 'Editor appearance'], () => dialog('reading'), 'font 颜色 字体 wrap 行距')
     add(['版本快照', 'Snapshots'], () => dialog('revisions'), 'compare history diff')
     add(['复现包', 'Review bundle'], () => dialog('review'), 'export report zip')
     add(['保存工程', 'Save project'], () => void save(), '', 'Ctrl S')
@@ -796,14 +794,25 @@ function Lab({
       {t('停止', 'Stop')}
     </button>
   ) : (
-    <button className="primary simulate" onClick={() => void run()} title="Ctrl + Enter">
+    <button
+      className="primary simulate"
+      aria-label={t('运行仿真', 'Simulate')}
+      onClick={() => void run()}
+      title="Ctrl + Enter"
+    >
       <Play fill="currentColor" />
       {t('运行仿真', 'Simulate')}
     </button>
   )
   return (
     <div
-      className={'studio app desk ' + (stream ? 'has-stream ' : '') + 'page-' + screen}
+      className={
+        'studio app desk spacious ' +
+        (focusMode ? 'focused-editor ' : '') +
+        (stream ? 'has-stream ' : '') +
+        'page-' +
+        screen
+      }
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) {
           e.preventDefault()
@@ -825,8 +834,8 @@ function Lab({
           <a
             className="brand"
             onClick={navigate}
-            href="./?view=projects"
-            title={t('我的工程', 'Projects')}
+            href="./?view=home"
+            title={t('切换空间', 'Switch workspace')}
           >
             <img src="./waveboard.svg" width="27" height="27" alt="" />
             WaveBoard
@@ -841,14 +850,6 @@ function Lab({
               <FolderOpen />
               <b>{p.name}</b>
               <ChevronDown />
-            </button>
-            <button
-              className="settings-launch"
-              onClick={() => dialog('settings')}
-              aria-label={t('工程配置', 'Project settings')}
-              title={t('工程配置', 'Project settings')}
-            >
-              <Settings2 />
             </button>
             <button onClick={() => void save()} className={'save-state ' + saved} title="Ctrl + S">
               {saved === 'saving' ? <Save /> : saved === 'saved' ? <CheckCheck /> : <AlertCircle />}
@@ -871,45 +872,71 @@ function Lab({
                 <span>{t('查找命令', 'Find commands')}</span>
                 <kbd>{/Mac/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
               </button>
-              <button
-                data-testid="revisions"
-                aria-label={t('版本快照', 'Snapshots')}
-                title={t('版本快照', 'Snapshots')}
-                onClick={() => dialog('revisions')}
+              <Menu
+                kind="options"
+                label={t('更多操作', 'More actions')}
+                trigger={<Ellipsis />}
+                test="options"
               >
-                <GitCompare />
-              </button>
-              <button
-                data-testid="review"
-                aria-label={t('复现包', 'Review bundle')}
-                title={t('复现包', 'Review bundle')}
-                onClick={() => dialog('review')}
-              >
-                <Archive />
-              </button>
-              <button
-                aria-label={t('使用指南', 'Guide')}
-                title={t('使用指南', 'Guide')}
-                onClick={() => dialog('help')}
-              >
-                <BookOpen />
-              </button>
-              <button
-                aria-label={t('English', '中文')}
-                title={t('English', '中文')}
-                onClick={toggleLang}
-              >
-                <Languages />
-              </button>
-              <a
-                title="GitHub"
-                href="https://github.com/ClarkClive/WaveBoard"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="GitHub"
-              >
-                <GithubMark />
-              </a>
+                <button className="mobile-option" onClick={() => dialog('commands')}>
+                  <Search />
+                  {t('命令面板', 'Commands')}
+                </button>
+                <button className="mobile-option" disabled={!!busy} onClick={() => void run(p, true)}>
+                  <Check />
+                  {t('编译检查', 'Compile')}
+                </button>
+                <small>{t('工程', 'Project')}</small>
+                <button data-testid="find" onClick={() => dialog('find')}>
+                  <Search />
+                  {t('全工程查找', 'Find in project')}
+                </button>
+                <button onClick={() => dialog('settings')}>
+                  <Settings2 />
+                  {t('工程配置', 'Project settings')}
+                </button>
+                <button data-testid="revisions" onClick={() => dialog('revisions')}>
+                  <GitCompare />
+                  {t('版本快照', 'Snapshots')}
+                </button>
+                <button data-testid="review" onClick={() => dialog('review')}>
+                  <Archive />
+                  {t('复现包', 'Review bundle')}
+                </button>
+                <button className="upload-trace" onClick={() => input.current?.click()}>
+                  <Upload />
+                  {t('导入波形', 'Import VCD')}
+                </button>
+                <a onClick={navigate} href="./?view=projects">
+                  <FolderOpen />
+                  {t('我的工程', 'My projects')}
+                </a>
+                <hr />
+                <a onClick={navigate} href="./?view=home">
+                  <AppWindow />
+                  {t('切换工作空间', 'Switch workspace')}
+                </a>
+                <a onClick={navigate} href="./?view=learn">
+                  <GraduationCap />
+                  {t('电路游乐场', 'Playground')}
+                </a>
+                <button data-testid="reading" onClick={() => dialog('reading')}>
+                  <BookOpen />
+                  {t('代码阅读偏好', 'Editor appearance')}
+                </button>
+                <button onClick={toggleLang}>
+                  <Languages />
+                  {t('English', '中文')}
+                </button>
+                <button onClick={() => dialog('help')}>
+                  <BookOpen />
+                  {t('使用指南', 'Guide')}
+                </button>
+                <a href="https://github.com/ClarkClive/WaveBoard" target="_blank" rel="noreferrer">
+                  <GithubMark />
+                  GitHub
+                </a>
+              </Menu>
             </div>
             <div className="actions">
               {pulse && (
@@ -933,14 +960,6 @@ function Lab({
                   {t('调试 CPU', 'CPU debugger')}
                 </button>
               )}
-              <button
-                className="upload-trace"
-                title={t('导入波形', 'Import VCD')}
-                onClick={() => input.current?.click()}
-              >
-                <Upload />
-                <span>{t('导入 VCD', 'Import VCD')}</span>
-              </button>
               <input
                 ref={input}
                 hidden
@@ -952,7 +971,13 @@ function Lab({
                   e.target.value = ''
                 }}
               />
-              <button className="outline compile" disabled={!!busy} onClick={() => void run(p, true)}>
+              <button
+                className="outline compile"
+                aria-label={t('编译检查', 'Compile')}
+                title={t('编译检查', 'Compile')}
+                disabled={!!busy}
+                onClick={() => void run(p, true)}
+              >
                 <Check />
                 {t('编译检查', 'Compile')}
               </button>
@@ -961,37 +986,7 @@ function Lab({
           </div>
         </nav>
       </header>
-      <aside className="studio-tabs" aria-label={t('工作区', 'Views')}>
-        {(Object.keys(tabs) as Screen[]).map((v) => {
-          const Icon = tabs[v]
-          return (
-            <button
-              key={v}
-              data-testid={'view-' + v}
-              title={heading[v]}
-              aria-pressed={screen === v}
-              onClick={() => {
-                show(v)
-                if (v === 'verify' && p.top === formalLab.design.top) viewProof(true)
-                if (v === 'synthesis') synth(true)
-              }}
-            >
-              <Icon />
-              {heading[v]}
-            </button>
-          )
-        })}
-        <div className="rail-last">
-          <a
-            onClick={navigate}
-            href="./?view=library"
-            title={t('工程模板和排错挑战', 'Templates and challenges')}
-          >
-            <Library />
-            {t('工程库', 'Library')}
-          </a>
-        </div>
-      </aside>
+      <Rail {...{ t, screen, navigate }} choose={chooseView} />
       <main>
         {!view && (
           <div className="view-heading">
@@ -1086,9 +1081,12 @@ function Lab({
           className={'work-grid ' + (screen === 'design' ? 'design-grid' : 'wave-grid')}
           hidden={!view}
         >
-          {screen === 'design' && file && splitters}
+          {screen === 'design' && file && !focusMode && splitters}
           <div className="editor-area" hidden={screen !== 'design'}>
             <Editor
+              reading={appearance.reading}
+              focusMode={focusMode}
+              toggleFocus={() => setFocusMode((v) => !v)}
               probe={inspect}
               watches={
                 file && (
@@ -1138,9 +1136,9 @@ function Lab({
               {t('控制台', 'Console')}
               {diagnostics.length > 0 && <b>{diagnostics.length}</b>}
             </button>
-            <button onClick={() => dialog('runs')}>
+            <button data-testid="runs" onClick={() => dialog('runs')}>
               <History />
-              {t('历史', 'History')} · {history.length}
+              {t('历史与基准', 'Traces')} · {history.length}
             </button>
             {file && p.checks.length > 0 && (
               <button
@@ -1164,7 +1162,11 @@ function Lab({
                 {t('缩减激励', 'Reduce')}
               </button>
             )}
-            <span>{file?.name}</span>
+            <span title={file?.name}>
+              {file
+                ? file.trace.timescale + ' · ' + file.trace.signals.length + t(' 信号', ' signals')
+                : ''}
+            </span>
             {file && (
               <button
                 onClick={() => (probe ? setProbe(undefined) : inspect(''))}
@@ -1196,7 +1198,10 @@ function Lab({
           </div>
           {file && (
             <Workspace
-              captures={history.filter((item) => item !== file)}
+              captures={[
+                ...(golden ? [{ ...golden, serial: -1 }] : []),
+                ...history.filter((item) => item !== file),
+              ]}
               file={file}
               key={file.id}
               t={t}
@@ -1288,6 +1293,11 @@ function Lab({
             </div>
           }
         >
+          {(screen === 'regression' || mounted.has('regression')) && (
+            <div hidden={screen !== 'regression'}>
+              <Regression p={p} t={t} busy={!!busy} open={(draft) => restore(draft)} />
+            </div>
+          )}
           {(screen === 'properties' || mounted.has('properties')) && (
             <div hidden={screen !== 'properties'}>
               <Properties {...{ p, t, stale }} trace={file?.trace} seek={updateTime} />
@@ -1482,6 +1492,12 @@ function Lab({
       )}
       {overlay === 'projects' && <Projects {...{ p, select, remove, t, close, en }} all={projects} />}
       {overlay === 'settings' && <Settings {...{ p, t, patch, close }} />}
+      {overlay === 'find' && (
+        <Dialog close={close} title={t('全工程查找', 'Find in project')}>
+          <Find {...{ p, t, go }} />
+        </Dialog>
+      )}
+      {overlay === 'reading' && <ReadingDialog {...appearance} t={t} close={close} />}
       {overlay === 'help' && <StudioGuide t={t} close={close} />}
       {overlay === 'stimulus' && (
         <StimulusEditor
@@ -1533,7 +1549,20 @@ function Lab({
         </Dialog>
       )}
       {overlay === 'runs' && (
-        <Dialog close={close} title={t('最近波形', 'Recent traces')}>
+        <Dialog close={close} title={t('波形历史与基准', 'Traces and baselines')}>
+          <Goldens
+            p={p}
+            t={t}
+            current={file}
+            selectedId={golden?.id}
+            compare={(c) => {
+              pickGolden(c)
+              if (c) {
+                close()
+                chooseView('wave')
+              }
+            }}
+          />
           <p>
             {t(
               '当前工程会话最多保留 6 份记录，总计不超过 32 MiB。打开记录不会覆盖源文件。',

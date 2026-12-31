@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useLayoutEffect } from 'react'
 import { basicSetup } from 'codemirror'
 import { EditorView, keymap } from '@codemirror/view'
-import { EditorState } from '@codemirror/state'
+import { EditorState, Compartment } from '@codemirror/state'
 import { StreamLanguage, syntaxHighlighting, HighlightStyle, indentUnit } from '@codemirror/language'
 import { verilog } from '@codemirror/legacy-modes/mode/verilog'
 import { tags } from '@lezer/highlight'
@@ -11,29 +11,39 @@ import { snippetCompletion, type CompletionContext } from '@codemirror/autocompl
 import { type Diagnostic } from '../simulator/icarus.ts'
 import { type DesignFile } from './project.ts'
 
+import type { Reading } from './Reading.tsx'
+const wrapping = new Compartment()
 const syntax = HighlightStyle.define([
-  { tag: [tags.keyword, tags.modifier, tags.controlKeyword], color: '#b9a2fa' },
-  { tag: [tags.typeName, tags.definitionKeyword, tags.standard(tags.variableName)], color: '#64dfc3' },
-  { tag: [tags.number, tags.bool, tags.atom, tags.literal], color: '#f9b77b' },
-  { tag: [tags.string, tags.regexp], color: '#b3e897' },
-  { tag: tags.comment, color: '#8194ac', fontStyle: 'italic' },
-  { tag: tags.operator, color: '#85c3ff' },
-  { tag: tags.meta, color: '#79b4ff' },
-  { tag: tags.definition(tags.variableName), color: '#8dcdff' },
+  { tag: [tags.keyword, tags.modifier, tags.controlKeyword], color: 'var(--ed-key,#b9a2fa)' },
+  {
+    tag: [tags.typeName, tags.definitionKeyword, tags.standard(tags.variableName)],
+    color: 'var(--ed-name,#64dfc3)',
+  },
+  { tag: [tags.number, tags.bool, tags.atom, tags.literal], color: 'var(--ed-number,#f9b77b)' },
+  { tag: [tags.string, tags.regexp], color: 'var(--ed-string,#b3e897)' },
+  { tag: tags.comment, color: 'var(--ed-comment,#8194ac)', fontStyle: 'italic' },
+  { tag: tags.operator, color: 'var(--ed-blue,#85c3ff)' },
+  { tag: tags.meta, color: 'var(--ed-order,#79b4ff)' },
+  { tag: tags.definition(tags.variableName), color: 'var(--ed-order,#8dcdff)' },
 ])
 const theme = EditorView.theme(
   {
-    '&': { height: '100%', backgroundColor: '#0e131c', color: '#d3deeb', fontSize: '13px' },
-    '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.72', overflow: 'auto' },
+    '&': {
+      height: '100%',
+      backgroundColor: '#151b26',
+      color: '#dae4f5',
+      fontSize: 'var(--read-size,14px)',
+    },
+    '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: 'var(--read-line,1.72)', overflow: 'auto' },
     '.cm-gutters': {
-      backgroundColor: '#0e131c',
+      backgroundColor: '#151b26',
       color: '#667890',
       borderRight: '1px solid #242c36',
       minWidth: '42px',
     },
     '.cm-lineNumbers .cm-gutterElement': { padding: '0 10px 0 6px' },
-    '.cm-content': { caretColor: '#70e8bc', padding: '10px 0' },
-    '.cm-line': { paddingLeft: '12px' },
+    '.cm-content': { caretColor: '#70e8bc', padding: '14px 0' },
+    '.cm-line': { paddingLeft: '17px' },
     '.cm-activeLine,.cm-activeLineGutter': { backgroundColor: '#192438' },
     '.cm-activeLineGutter': { color: '#79cdb6' },
     '.cm-cursor': { borderLeftColor: '#9ff8d7' },
@@ -84,13 +94,14 @@ function complete(ctx: CompletionContext) {
 }
 export type Jump = { file: string; line: number }
 type Props = {
+  reading: Reading
   probe: (token: string) => void
   file: DesignFile
   change: (text: string) => void
   diagnostics: Diagnostic[]
   jump?: Jump
 }
-export function Code({ probe, file, change, diagnostics, jump }: Props) {
+export function Code({ reading, probe, file, change, diagnostics, jump }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
   const request = useRef(probe)
@@ -113,6 +124,7 @@ export function Code({ probe, file, change, diagnostics, jump }: Props) {
           doc: file.text,
           extensions: [
             basicSetup,
+            wrapping.of([]),
             EditorView.domEventHandlers({
               mousedown(event, view) {
                 if (!event.altKey || event.button !== 0) return false
@@ -175,6 +187,12 @@ export function Code({ probe, file, change, diagnostics, jump }: Props) {
       editor.current = null
     }
   }, [file.name])
+  useLayoutEffect(() => {
+    const view = editor.current
+    if (!view) return
+    view.dispatch({ effects: wrapping.reconfigure(reading.wrap ? EditorView.lineWrapping : []) })
+    view.requestMeasure()
+  }, [reading, file.name])
   useLayoutEffect(() => {
     const view = editor.current
     if (!view || file.text === view.state.doc.toString()) return

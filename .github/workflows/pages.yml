@@ -32,6 +32,13 @@ jobs:
           npm run wb -- properties fifo --out .local/properties
           npm run wb -- paths pwm --out .local/paths
           npm run wb -- reduce stream --fault --out .local/reduced
+      - name: Reproduce three PCM failures and verify the fix with the same seeds
+        run: |
+          status=0
+          npm run regress -- demo --out .local/pcm-before || status=$?
+          test "$status" = 1
+          node -e "const {rows}=require('./.local/pcm-before/report.json');require('node:assert/strict').deepEqual(rows.filter(r=>r.status==='fail').map(r=>r.seed),[5,7,15])"
+          npm run regress -- demo --fixed --out .local/pcm-after
       - run: npm run build
       - run: npm run test:e2e
         env:

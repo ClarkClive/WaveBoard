@@ -1,0 +1,873 @@
+/* Studio workspace surfaces. Keep the independent VCD viewer and games isolated. */
+.spacious.desk {
+  --rail: 84px;
+  --header: 68px;
+  --foot: 0px;
+  --bg: #0e131d;
+  --card: #151b26;
+  --input: #111823;
+  --edge: #293340;
+  --line: #283241;
+  --blue: #86b4ff;
+  --green: #5dd6b6;
+  --pad5: clamp(12px, 1.35vw, 24px);
+  --gutter: 16px;
+  --surface: #151b26;
+  color: #e7edf7;
+  font-size: 14px;
+  min-height: 100dvh;
+}
+.spacious.desk :is(button, a) {
+  border-radius: 7px;
+  font-size: 13px;
+}
+.spacious.desk :is(input, select, dialog, .panel) {
+  border-radius: 9px;
+}
+.spacious.desk .local {
+  display: none;
+}
+.spacious.desk .studio-mast {
+  background: #141a25;
+}
+.spacious.desk .studio-mast nav {
+  padding: 0 var(--pad5);
+  gap: 18px;
+  max-width: none;
+}
+.spacious.desk .studio-mast .brand {
+  height: 30px;
+  font-size: 19px;
+  gap: 11px;
+  padding: 0 23px 0 0;
+  border-radius: 0;
+}
+.spacious.desk .studio-mast .brand img {
+  width: 30px;
+  height: 30px;
+}
+.spacious .studio-mast .project-title b {
+  font-size: 14px;
+  max-width: 26vw;
+}
+.spacious .studio-mast .save-state {
+  font-size: 12px;
+  gap: 6px;
+  margin-left: 7px;
+  color: #9aa8bc;
+}
+.spacious .studio-mast .nav-tools {
+  gap: 9px;
+  margin: 0 8px 0 auto;
+}
+.spacious .studio-mast .nav-tools button[data-testid='commands'] {
+  height: 36px;
+  margin: 0;
+  width: clamp(176px, 17vw, 280px);
+  padding: 0 10px;
+  gap: 10px;
+  border-radius: 9px;
+  background: #101520;
+  font-size: 13px;
+}
+.spacious .studio-mast .nav-tools button[data-testid='commands'] kbd {
+  font-size: 11px;
+  padding: 3px 5px;
+}
+.spacious .actions {
+  gap: 9px;
+  padding-left: 8px;
+}
+.spacious .actions:before {
+  display: none;
+}
+.spacious
+  .actions
+  :is(button.compile, button.simulate, button.abort, button.open-cpu, button.pulse-opener) {
+  height: 37px;
+  padding: 0 15px;
+  font-size: 13px;
+  gap: 8px;
+  font-weight: 570;
+  border-radius: 8px;
+}
+.spacious .actions button.simulate {
+  background: #477eea;
+}
+.spacious .actions button.simulate:hover:not(:disabled) {
+  background: #5d90ff;
+}
+.spacious .work-rail {
+  position: fixed;
+  inset: var(--header) auto 0 0;
+  width: var(--rail);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 18px 0 12px;
+  gap: 8px;
+  background: #141a25;
+  border-right: 1px solid var(--edge);
+  z-index: 9;
+}
+.spacious .work-rail > i {
+  width: 30px;
+  height: 1px;
+  margin: 6px 0;
+  background: var(--edge);
+}
+.spacious .rail-last {
+  border: 0;
+}
+.spacious .work-rail > :is(button, .rail-last a),
+.spacious .work-rail .rail-last a,
+.spacious .work-rail .drop-group > button {
+  width: 66px;
+  height: clamp(53px, 7.6vh, 72px);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #94a4bc;
+  position: relative;
+  line-height: 1.1;
+  padding: 0;
+  flex: none;
+}
+.spacious .work-rail > button svg.lucide,
+.spacious .work-rail .drop-group > button svg,
+.spacious .work-rail .rail-last svg.lucide {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.7;
+}
+.spacious .work-rail .drop-group > button .group-mark {
+  position: absolute;
+  right: 4px;
+  width: 11px;
+  height: 11px;
+  opacity: 0.75;
+}
+.spacious .work-rail :is(button[aria-pressed='true'], button[aria-expanded='true']) {
+  background: #233552;
+  color: #95bfff;
+}
+.spacious .nav-drop {
+  position: relative;
+}
+.spacious .nav-drop .nav-pop {
+  position: absolute;
+  z-index: 20;
+  bottom: auto;
+  padding: 8px;
+  border: 1px solid #354258;
+  border-radius: 14px;
+  box-shadow:
+    0 16px 55px #03071299,
+    0 1px 3px #080c1640;
+  background: #1b2331;
+  overflow: auto;
+  max-height: calc(100dvh - 110px);
+  color: #e2edff;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.spacious .drop-group .nav-pop {
+  top: -6px;
+  left: calc(100% + 15px);
+  width: 274px;
+}
+.spacious .nav-pop > small {
+  font-size: 12px;
+  color: #9aaec6;
+  padding: 7px 12px 5px;
+}
+.spacious .drop-options .nav-pop {
+  right: 0;
+  top: calc(100% + 11px);
+  width: 218px;
+}
+.spacious .nav-pop hr {
+  border: none;
+  border-top: 1px solid #343e51;
+  width: 100%;
+  margin: 5px 0;
+}
+.spacious .nav-pop :is(button, a),
+.spacious .studio-mast .nav-pop :is(button, a) {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  color: #e0e9f7;
+  font-size: 14px;
+  min-height: 38px;
+  padding: 6px 12px;
+  white-space: nowrap;
+  text-align: left;
+  flex-shrink: 0;
+}
+.spacious .drop-group .nav-pop button {
+  min-height: 62px;
+}
+.spacious .drop-group .nav-pop button svg {
+  color: var(--blue);
+  width: 19px;
+  height: 19px;
+}
+.spacious .nav-pop :is(button, a):hover:not(:disabled) {
+  background: #293851;
+}
+.spacious .nav-pop button span small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: #9aaec6;
+  margin-top: 5px;
+}
+.spacious .nav-pop button:focus-visible {
+  outline: 2px solid #79acff;
+}
+.spacious .drop-options > button {
+  width: 37px;
+  height: 37px;
+  border: 1px solid var(--edge);
+}
+.spacious .studio-mast .drop-options > button svg {
+  width: 22px;
+  height: 22px;
+}
+.spacious main {
+  padding: 0 var(--pad5) 22px;
+  margin: 0 0 0 var(--rail);
+}
+.spacious .view-heading {
+  min-height: 66px;
+  gap: 15px;
+}
+.spacious .view-heading > div {
+  font-size: 16px;
+}
+.spacious .view-heading .example-switch {
+  min-height: 34px;
+  background: #1b2943;
+  padding: 0 12px;
+}
+.spacious .view-heading code {
+  font-size: 13px;
+}
+.spacious.desk.page-design main,
+.spacious.desk.page-wave main {
+  padding: var(--gutter) var(--pad5) 0;
+}
+.spacious .notice {
+  border-radius: 8px;
+  margin: 0 0 12px;
+  padding: 7px 14px;
+  font-size: 13px;
+}
+.spacious .challenge {
+  margin: 0 0 var(--gutter);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+.spacious .work-grid .panel:not(.full),
+.spacious.desk .wave-grid > .waves:not(.full) {
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.spacious .files-bar,
+.spacious .instrument-title,
+.spacious.desk .design-grid .panel-head {
+  height: 48px;
+  min-height: 48px;
+  background: #1a2230;
+  padding: 0 13px;
+  border-bottom: 1px solid var(--line);
+  gap: 10px;
+  font-size: 14px;
+}
+.spacious .files-bar {
+  padding: 0 9px;
+  gap: 5px;
+}
+.spacious .files-bar button {
+  color: #9aacc2;
+  min-height: 31px;
+}
+.spacious .files-bar .file-tabs {
+  gap: 4px;
+  align-items: center;
+  display: flex;
+}
+.spacious .files-bar .file-tabs button {
+  height: 34px;
+  border: 1px solid transparent;
+  box-shadow: none;
+  padding: 0 13px;
+  gap: 9px;
+  line-height: 1;
+  font: 13px var(--mono);
+}
+.spacious .files-bar .file-tabs button[aria-pressed='true'] {
+  background: #2a3951;
+  color: #e3efff;
+  border-color: #384963;
+}
+.spacious .files-bar .file-tabs svg {
+  width: 15px;
+  height: 15px;
+}
+.spacious .code-status {
+  height: 28px;
+  color: #899ab2;
+  background: #151b26;
+  font-size: 11px;
+  padding-inline: 15px;
+}
+.spacious .filetree {
+  background: #151d29;
+}
+.spacious .editor-pane,
+.spacious .code-view,
+.spacious .code-wrap {
+  background: #151b26;
+}
+.spacious .instrument .instrument-title {
+  padding: 0 17px;
+  font-size: 14px;
+}
+.spacious .instrument-title > span {
+  font-size: 12px;
+}
+.spacious .instrument button {
+  min-height: 29px;
+  padding: 0 9px;
+  font-size: 12.5px;
+}
+.spacious .instrument-title > svg {
+  height: 18px;
+  width: 18px;
+}
+.spacious .instrument .meter-row {
+  padding: 15px 9px 13px;
+  gap: 0;
+}
+.spacious .meter-row small {
+  font-size: 12px;
+  color: #9cabc1;
+}
+.spacious .meter-row strong {
+  font-size: clamp(17px, 1.33vw, 22px);
+  letter-spacing: -0.5px;
+}
+.spacious .meter-row > div {
+  padding: 0 10px;
+  border: 0;
+}
+.spacious .meter-row em {
+  font-size: 12px;
+}
+.spacious .flow-ribbon {
+  padding: 0 20px 15px;
+}
+.spacious .tx-head {
+  display: none;
+}
+.spacious .tx-row,
+.spacious .instrument .tx-row {
+  padding: 0 19px;
+  min-height: 34px;
+  font-size: 12px;
+  grid-template-columns: 0.55fr 1.15fr 1.1fr 1fr 1fr;
+  border-radius: 0;
+  border-width: 0;
+  background: none;
+}
+.spacious .tx-row > span:nth-child(4) {
+  display: none;
+}
+.spacious .tx-row.tx-label {
+  min-height: 32px;
+  background: #192231;
+  color: #95a7be;
+  border-block: 1px solid var(--line);
+  font-size: 12px;
+}
+.spacious .instrument .tx-row[aria-current='true'] {
+  background: #223653;
+  box-shadow: inset 3px 0 var(--blue);
+}
+.spacious .tx-table button.tx-row.bad {
+  background: #fc778010;
+}
+.spacious .tx-table button.tx-row.bad[aria-current='true'] {
+  background: #492d3b;
+  box-shadow: inset 3px 0 #ff8499;
+}
+.spacious .tx-status {
+  height: 51px;
+  padding: 0 16px;
+  background: #161f2b;
+}
+.spacious .tx-status .fault-action {
+  padding: 0 12px;
+  min-height: 31px;
+}
+.spacious .work-grid .runbar {
+  border: none;
+  border-radius: 0;
+  background: none;
+  gap: 6px;
+  padding: 0 4px;
+}
+.spacious .runbar button {
+  font-size: 12px;
+  gap: 7px;
+  min-height: 29px;
+}
+.spacious .runbar > span {
+  font-size: 12px;
+  padding-right: 12px;
+}
+.spacious .runbar .run-status small {
+  font-size: 11px;
+}
+.spacious .design-grid .wb-compact .wavebar {
+  min-height: 46px;
+  height: auto;
+  background: #1a2230;
+  padding: 0 16px;
+}
+.spacious .design-grid .wb-compact .wavebar h2 {
+  font-size: 14px;
+  font-weight: 570;
+  gap: 10px;
+}
+.spacious .design-grid .wb-compact .wavebar button {
+  border-radius: 6px;
+}
+.spacious .design-grid .wb-compact .wavebar .tools button,
+.spacious .design-grid .wb-compact .transport button {
+  height: 29px;
+  min-height: 29px;
+  width: 32px;
+}
+.spacious .design-grid .wb-compact .transport button.play {
+  width: 27px;
+  height: 27px;
+  min-height: 27px;
+}
+.spacious .design-grid .wb-compact .wb-signal,
+.spacious .design-grid .wb-compact .wb-signal code {
+  font: 12px var(--mono);
+}
+.spacious .design-grid .wb-compact .wave-foot {
+  display: none;
+}
+.spacious .design-grid .wb-compact .scroll-lanes,
+.spacious .wb-compact :is(.channel, .axis-name, .ruler) {
+  background: #131b27;
+}
+.spacious .wb-compact :is(.channel, .lane) {
+  border-bottom-color: #202b38;
+}
+.spacious .wb-compact .gridline {
+  border-color: #283749;
+}
+.spacious .wave-grid .wavebar {
+  background: #1a2230;
+}
+.spacious.has-stream .wave-grid > .waves:not(.full) {
+  min-height: calc(100dvh - var(--header) - 68px);
+}
+@media (min-width: 841px) {
+  .spacious .nav-pop button.mobile-option {
+    display: none;
+  }
+  .spacious .design-grid {
+    --left: clamp(425px, var(--desk-x), calc(100% - 385px));
+    --row1: clamp(318px, var(--desk-y), calc(100% - 270px));
+    height: max(632px, calc(100dvh - var(--header) - var(--gutter)));
+    grid-template-columns: var(--left) minmax(0, 1fr);
+    grid-template-rows: var(--row1) var(--gutter) minmax(0, 1fr) 43px;
+    column-gap: var(--gutter);
+    row-gap: 0;
+  }
+  .spacious .design-grid > .runbar {
+    grid-row: 4;
+  }
+  .spacious .d-top {
+    top: var(--row1);
+    height: var(--gutter);
+  }
+  .spacious .d-left {
+    left: var(--left);
+    width: var(--gutter);
+  }
+  .spacious .d-top:after {
+    inset: calc(50% - 2px) 46%;
+    border-radius: 6px;
+    background: #344053;
+  }
+  .spacious .d-left:after {
+    inset: 43% calc(50% - 2px);
+    border-radius: 6px;
+    background: #344053;
+  }
+  .spacious .d-divider:is(:hover, :focus-visible, :active):after {
+    background: #7fa9f3;
+  }
+  .spacious .design-grid .wb-compact {
+    --label: clamp(175px, 14vw, 255px);
+  }
+}
+.spacious.focused-editor .design-grid {
+  grid-template-rows: minmax(0, 1fr) 42px;
+  height: calc(100dvh - var(--header) - var(--gutter));
+  grid-template-columns: minmax(0, 1fr);
+}
+.spacious.focused-editor .design-grid > :is(.top, .waves, .empty-screen) {
+  display: none;
+}
+.spacious.focused-editor .design-grid > .runbar {
+  grid-row: 2;
+}
+@media (max-width: 1280px) {
+  .spacious .studio-mast .nav-tools button[data-testid='commands'] {
+    width: auto;
+    justify-content: center;
+  }
+  .spacious .studio-mast .nav-tools button[data-testid='commands'] :is(kbd, span) {
+    display: none;
+  }
+  .spacious .instrument .meter-row > div {
+    padding-inline: 6px;
+  }
+  .spacious .instrument .meter-row {
+    padding: 13px 8px;
+  }
+  .spacious .instrument button.tx-row,
+  .spacious .tx-row {
+    padding: 0 12px;
+    min-height: 31px;
+  }
+  .spacious .flow-ribbon {
+    padding: 0 13px 12px;
+  }
+  .spacious .tx-status {
+    height: 44px;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 1120px) {
+  .spacious.desk {
+    --rail: 72px;
+    --header: 60px;
+    --gutter: 12px;
+  }
+  .spacious.desk .studio-mast .brand {
+    font-size: 0;
+    gap: 0;
+    padding-right: 16px;
+  }
+  .spacious .studio-mast .save-state {
+    font-size: 0;
+    gap: 0;
+  }
+  .spacious .actions button.compile {
+    font-size: 0;
+    gap: 0;
+    padding: 0 9px;
+  }
+  .spacious .studio-mast .nav-tools {
+    gap: 5px;
+  }
+  .spacious .work-rail > button,
+  .spacious .work-rail .drop-group > button,
+  .spacious .work-rail .rail-last a {
+    width: 59px;
+    font-size: 11px;
+  }
+  .spacious .design-grid .wb-compact .wavebar h2 {
+    display: none;
+  }
+}
+@media (max-height: 770px) {
+  .spacious .drop-group .nav-pop {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .spacious .work-rail {
+    gap: 4px;
+    padding-top: 12px;
+  }
+  .spacious .instrument .meter-row {
+    padding-block: 10px;
+  }
+  .spacious .instrument .instrument-title,
+  .spacious .files-bar {
+    height: 43px;
+    min-height: 43px;
+  }
+  .spacious .tx-status {
+    height: 44px;
+  }
+  .spacious .instrument .tx-row {
+    min-height: 30px;
+  }
+}
+@media (max-height: 565px) and (min-width: 841px) {
+  .spacious .work-rail {
+    gap: 1px;
+  }
+  .spacious .work-rail > button,
+  .spacious .work-rail .drop-group > button,
+  .spacious .work-rail .rail-last a {
+    height: 44px;
+    gap: 3px;
+  }
+  .spacious .work-rail > i {
+    display: none;
+  }
+  .spacious .drop-group .nav-pop {
+    position: fixed;
+    transform: none;
+    top: 75px;
+    left: 90px;
+  }
+}
+@media (max-width: 840px) {
+  .spacious.desk {
+    --rail: 0px;
+    --header: 59px;
+    --pad5: 10px;
+    --gutter: 10px;
+  }
+  .spacious.desk .studio-mast {
+    position: relative;
+    z-index: 11;
+  }
+  .spacious.desk .studio-mast nav {
+    align-items: center;
+    width: 100%;
+    padding: 0 11px;
+    gap: 7px;
+  }
+  .spacious .studio-mast .project-bar {
+    flex-wrap: nowrap;
+  }
+  .spacious.desk .studio-mast .brand {
+    min-width: 0;
+    flex: none;
+    border: 0;
+    padding: 0;
+  }
+  .spacious .studio-mast .nav-tools,
+  .spacious .studio-mast .actions {
+    position: static;
+    margin: 0;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .spacious .studio-mast .nav-tools button[data-testid='commands'],
+  .spacious .studio-mast button.compile {
+    display: none;
+  }
+  .spacious .studio-mast .project-title b {
+    font-size: 13px;
+    max-width: 35vw;
+  }
+  .spacious .studio-mast .actions > button {
+    font-size: 0;
+    gap: 0;
+    width: 35px;
+    height: 35px;
+    padding: 0;
+    justify-content: center;
+  }
+  .spacious .studio-mast .actions > button.simulate {
+    font-size: 12px;
+    gap: 5px;
+    width: auto;
+    padding: 0 10px;
+  }
+  .spacious .drop-options .nav-pop {
+    position: absolute;
+    right: -51px;
+    width: 210px;
+  }
+  .spacious .work-rail {
+    position: sticky;
+    inset: 0;
+    flex-direction: row;
+    justify-content: space-evenly;
+    width: 100%;
+    border-bottom: 1px solid var(--edge);
+    border-right: 0;
+    height: 57px;
+    padding: 0 4px;
+    gap: 2px;
+  }
+  .spacious .work-rail > i {
+    display: none;
+  }
+  .spacious .rail-last {
+    margin: 0;
+  }
+  .spacious .work-rail > button,
+  .spacious .work-rail .drop-group > button,
+  .spacious .work-rail .rail-last a {
+    height: 48px;
+    width: clamp(46px, 15vw, 88px);
+    gap: 4px;
+    border-radius: 8px;
+  }
+  .spacious .work-rail .nav-drop {
+    position: static;
+  }
+  .spacious .work-rail .nav-drop .nav-pop {
+    top: calc(100% + 5px);
+    transform: none;
+    right: 6px;
+    left: auto;
+    max-height: calc(100dvh - 130px);
+    width: min(310px, 95vw);
+  }
+  .spacious .work-rail .drop-group > button .group-mark {
+    display: none;
+  }
+  .spacious .work-rail > button svg.lucide,
+  .spacious .work-rail .drop-group > button svg.lucide,
+  .spacious .work-rail .rail-last svg.lucide {
+    width: 18px;
+    height: 18px;
+  }
+  .spacious .files-bar {
+    padding: 0 5px;
+    gap: 0;
+  }
+  .spacious .files-bar .file-tabs button {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  .spacious .design-grid {
+    gap: 10px;
+    grid-template-rows: clamp(295px, 43dvh, 430px) auto auto auto;
+  }
+  .spacious .design-grid > .top:has(.instrument) {
+    height: 385px;
+  }
+  .spacious .design-grid .wb-compact .wavebar {
+    padding: 6px;
+  }
+  .spacious .design-grid .wb-compact .wb-signal,
+  .spacious .design-grid .wb-compact .wb-signal code {
+    font-size: 10px;
+  }
+  .spacious .view-heading {
+    min-height: 52px;
+  }
+  .spacious .view-heading > div {
+    font-size: 13px;
+  }
+  .spacious .view-heading code {
+    display: none;
+  }
+  .spacious .work-grid .runbar {
+    min-height: 36px;
+    gap: 3px;
+  }
+  .spacious .drop-options .nav-pop button,
+  .spacious .drop-options .nav-pop a {
+    display: flex;
+  }
+  .spacious.focused-editor .design-grid {
+    height: calc(100dvh - 128px);
+  }
+}
+@media (max-width: 525px) {
+  .spacious .studio-mast .actions > button.simulate {
+    font-size: 0;
+    gap: 0;
+    width: 35px;
+  }
+  .spacious .studio-mast .save-state {
+    display: none;
+  }
+  .spacious .studio-mast .project-title b {
+    max-width: 36vw;
+  }
+  .spacious .studio-mast .nav-tools .drop-options .nav-pop {
+    position: fixed;
+    top: 51px;
+    right: 10px;
+  }
+  .spacious .instrument .tx-row,
+  .spacious .tx-row {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .spacious .instrument .meter-row small {
+    font-size: 11px;
+  }
+  .spacious .instrument .meter-row em {
+    font-size: 10px;
+  }
+  .spacious .instrument .meter-row strong {
+    font-size: 15px;
+  }
+  .spacious .instrument .meter-row > div {
+    padding-inline: 4px;
+  }
+  .spacious .instrument .instrument-title {
+    padding: 0 11px;
+    gap: 6px;
+  }
+  .spacious .studio-mast .project-title {
+    min-width: 0;
+  }
+  .spacious .instrument button {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .spacious .files-bar button {
+    padding: 0 6px;
+  }
+  .spacious .files-bar .file-tabs {
+    min-width: 0;
+  }
+  .spacious .files-bar .file-tabs button svg {
+    display: none;
+  }
+}
+
+.spacious.desk .studio-mast .actions > button.simulate svg {
+  display: block;
+}
+@media (max-width: 840px) {
+  .spacious .work-rail {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    justify-items: center;
+    padding-inline: 1px;
+  }
+  .spacious .work-rail > button,
+  .spacious .work-rail .drop-group > button,
+  .spacious .work-rail .rail-last a {
+    width: min(15vw, 82px);
+  }
+  .spacious .design-grid > .top {
+    border: 0;
+  }
+  .spacious .studio-mast .actions > button svg {
+    display: block;
+  }
+}

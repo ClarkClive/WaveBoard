@@ -203,7 +203,7 @@ export default function Explore() {
   return (
     <div className="wb-lib">
       <header className="lib-header">
-        <a className="lib-brand" href="./">
+        <a className="lib-brand" href="./?view=home">
           <img src="./waveboard.svg" width="27" height="27" alt="" />
           WaveBoard
         </a>

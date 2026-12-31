@@ -1,3 +1,4 @@
+import { view } from './navigate.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { strFromU8, unzipSync } from 'fflate'
@@ -9,7 +10,7 @@ test('reduce an actual stream hold violation, inspect the one-deletion trial and
   page,
 }) => {
   await page.goto('/?lab=stream')
-  await page.getByTestId('view-reducer').click()
+  await view(page, 'reducer')
   await page.getByTestId('reducer-inject').click(ready)
   await expect(page.getByTestId('reduce-run')).toBeEnabled(ready)
   await expect(panel(page)).toContainText('0xA102 / 0')
@@ -45,7 +46,7 @@ test('orbit uses a failed waveform check, distinguishes a capped search and then
   await expect(page.getByTitle('点击输入时间')).toHaveText('0 ns')
   await page.getByRole('button', { name: 'SW0', exact: true }).click()
   await expect(page.locator('.board')).toHaveAttribute('aria-label', /SW 00110100/, ready)
-  await page.getByTestId('view-reducer').click()
+  await view(page, 'reducer')
   await expect(panel(page).getByRole('combobox')).toHaveValue('0')
   const budget = panel(page).getByRole('spinbutton', { name: '试验上限' })
   await budget.fill('2')

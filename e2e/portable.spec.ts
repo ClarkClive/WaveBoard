@@ -1,3 +1,4 @@
+import { view } from './navigate.ts'
 import { test, expect } from '@playwright/test'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -63,7 +64,7 @@ test('portable ZIP serves simulation and synthesis on loopback without an intern
     await expect(page.locator('meta[name="waveboard-portable"]')).toHaveCount(1)
     await expect(page.locator('.board')).toBeVisible({ timeout: 25000 })
     await expect(page.locator('.runbar')).toContainText('6/6')
-    await page.getByTestId('view-synthesis').click()
+    await view(page, 'synthesis')
     await page.getByTestId('synthesize').click()
     await expect(page.getByTestId('schematic')).toBeVisible({ timeout: 60000 })
     const download = page.waitForEvent('download')

@@ -1,0 +1,72 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const ready = { timeout: 20000 }
+const openHistory = async (page: Page) => {
+  const runs = page.getByTestId('runs')
+  await expect(runs).toContainText(/[1-6]/, ready)
+  await runs.click()
+  await expect(page.getByTestId('golden-panel')).toBeVisible()
+}
+
+test('save a golden, inject a stream fault and reopen the persistent baseline after reload', async ({
+  page,
+}) => {
+  test.setTimeout(70000)
+  await page.goto('/?lab=stream')
+  await openHistory(page)
+  await page.getByTestId('golden-name').fill('AXI Clean')
+  await page.getByTestId('golden-note').fill('24 beats · 4 packets')
+  await page.getByTestId('golden-save').click()
+  const entry = page.getByTestId('golden-entry')
+  await expect(entry).toContainText('AXI Clean')
+  await page.keyboard.press('Escape')
+  await page.getByTestId('group-analysis').click()
+  await page.getByTestId('view-stream').click()
+  await page.getByTestId('stream-inject').click()
+  await expect(page.getByTestId('stream-status')).toHaveAttribute('data-status', 'fail', ready)
+  await expect(page.getByText('本地已保存', { exact: true }).first()).toBeAttached(ready)
+  await page.reload()
+  await openHistory(page)
+  await expect(entry).toContainText('24 beats · 4 packets')
+  await entry.getByTestId('golden-compare').click()
+  const comparison = page.getByTestId('wave-compare')
+  await expect(comparison).toBeVisible(ready)
+  await expect(comparison.locator('option:checked')).toContainText('AXI Clean')
+  await comparison.getByRole('button', { name: '首个差异' }).click()
+  await expect(page.getByTestId('wave-delta')).toContainText('65 ns')
+  await expect(page.getByTestId('wave-delta')).toContainText(/A102.*A103/i)
+})
+
+test('duplicate names, capacity and explicit deletion on a narrow screen', async ({ page }) => {
+  await page.goto('/?lab=stream')
+  await openHistory(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  const panel = page.getByTestId('golden-panel')
+  const name = panel.getByTestId('golden-name')
+  const save = panel.getByTestId('golden-save')
+  const rows = panel.getByTestId('golden-entry')
+  await name.fill('Trace A')
+  await save.click()
+  await expect(rows).toHaveCount(1)
+  await name.fill('  Trace A  ')
+  await expect(save).toBeDisabled()
+  for (const n of [2, 3, 4]) {
+    await name.fill('Trace ' + n)
+    await save.click()
+    await expect(rows).toHaveCount(n)
+  }
+  await expect(name).toBeDisabled()
+  await rows.first().getByTestId('golden-delete').click()
+  await rows.first().getByTestId('golden-cancel').click()
+  await expect(rows).toHaveCount(4)
+  await rows.first().getByTestId('golden-delete').click()
+  await rows.first().getByTestId('golden-confirm').click()
+  await expect(rows).toHaveCount(3)
+  await expect(name).toBeEnabled()
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await page.keyboard.press('Escape')
+  await openHistory(page)
+  await expect(rows).toHaveCount(3)
+  await expect(panel).not.toContainText('Trace 4')
+})

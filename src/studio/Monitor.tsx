@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   CircleAlert,
   CornerDownRight,
-  ListFilter,
   ScanLine,
   Search,
   SkipBack,
@@ -185,7 +184,7 @@ export function StreamMonitor({
   stale,
 }: Options) {
   const { transactions, cycles, emitted, accepted, throughput, stalls, latency, errors } = report
-  const [filter, only] = useState(false)
+
   const first = errors[0]
   const ok = report.status === 'pass'
   const rows = useRef<HTMLDivElement>(null)
@@ -197,13 +196,13 @@ export function StreamMonitor({
     for (let i = beats.length - 1; i >= 0; i--)
       if ((beats[i].output ?? beats[i].input)!.time <= now) return beats[i]
   }, [errors, beats, now])
-  const lines = filter ? beats.filter((tx) => !tx.match) : beats
+  const lines = beats
   const [page, showPage] = useState(0)
   const pageCount = Math.ceil(lines.length / 200)
   const current = Math.min(Math.max(0, pageCount - 1), page)
   useEffect(() => {
-    if (selected && !filter) showPage(Math.floor(beats.indexOf(selected) / 200))
-  }, [filter, beats, selected])
+    if (selected) showPage(Math.floor(beats.indexOf(selected) / 200))
+  }, [beats, selected])
   useEffect(() => {
     const row = rows.current?.querySelector<HTMLElement>('[aria-current=true]')
     if (!row || !rows.current) return
@@ -231,12 +230,13 @@ export function StreamMonitor({
     <section className="panel instrument flow-monitor" data-testid="monitor">
       <div className="instrument-title">
         <ArrowLeftRight />
-        {t('数据流监视器', 'Stream monitor')}
-        <span>AXI4-Stream</span>
+        AXI4-Stream
+        <span />
         <button title={t('信号探针', 'Probe')} onClick={explore}>
           <ScanLine />
         </button>
         <button aria-label={detail} title={detail} onClick={open}>
+          {detail}
           <ArrowUpRight />
         </button>
       </div>
@@ -312,17 +312,6 @@ export function StreamMonitor({
             ))}
           </svg>
           <i style={{ left: pct(now) + '%' }} />
-        </button>
-      </div>
-      <div className="tx-head">
-        <span>{t('传输记录', 'Transfers')}</span>
-        <button onClick={() => only(!filter)} aria-pressed={filter}>
-          <ListFilter />
-          {filter ? t('显示全部', 'Show all') : t('仅异常', 'Mismatches')}
-        </button>
-        <button onClick={open}>
-          {t('详情', 'Inspect')}
-          <ArrowUpRight />
         </button>
       </div>
       <div className="tx-row tx-label">

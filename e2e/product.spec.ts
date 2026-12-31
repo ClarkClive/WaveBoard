@@ -53,10 +53,8 @@ test('catalog filters, language, new projects and navigation fit narrow screens'
   await page.getByRole('link', { name: 'New project', exact: true }).click()
   await expect(page.getByTestId('projects')).toContainText('Untitled')
   await expect(page.locator('.save-state')).toContainText('Saved locally')
-  await page
-    .getByRole('link', { name: /WaveBoard/ })
-    .first()
-    .click()
+  await page.getByTestId('options').click()
+  await page.getByRole('link', { name: 'My projects', exact: true }).click()
   await page.getByRole('button', { name: 'Projects', exact: true }).click()
   await expect(page.locator('.catalog')).toContainText('Untitled')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
@@ -67,6 +65,7 @@ test('export an independently replayable report, inspect it without executing an
 }) => {
   await page.goto('/?lab=orbit')
   await ready(page)
+  await page.getByTestId('options').click()
   await page.getByTestId('review').click()
   const pending = page.waitForEvent('download')
   await page.getByTestId('export-review').click()

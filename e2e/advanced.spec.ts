@@ -1,3 +1,4 @@
+import { view } from './navigate.ts'
 import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { parseVCD, valueAt } from '../src/vcd.ts'
@@ -96,7 +97,7 @@ test('SPI decodes both directions, reverses the bit order and seeks the selected
   page,
 }) => {
   await openLab(page, 'spi')
-  await page.getByTestId('view-protocols').click()
+  await view(page, 'protocols')
   await expect(button(page, 'SPI')).toHaveAttribute('aria-pressed', 'true')
   const words = page.locator('.wb-packets tbody tr')
   await expect(words).toHaveCount(2)
@@ -106,7 +107,7 @@ test('SPI decodes both directions, reverses the bit order and seeks the selected
   await expect(words.last()).toContainText(/0xBC.*0x65/)
   await words.last().click()
   await expect(cursor(page)).toHaveText('265 ns')
-  await page.getByTestId('view-protocols').click()
+  await view(page, 'protocols')
   await expect(page.getByLabel('位序')).toHaveValue('1')
 })
 
@@ -114,7 +115,7 @@ test('I²C recognizes both address phases and links the rejected write to the tr
   page,
 }) => {
   await openLab(page, 'i2c')
-  await page.getByTestId('view-protocols').click()
+  await view(page, 'protocols')
   await expect(button(page, 'I²C')).toHaveAttribute('aria-pressed', 'true')
   const rows = page.locator('.wb-packets tbody tr')
   await expect(rows.filter({ hasText: /ADDRESS.*0x50.*W.*ACK/ })).toHaveCount(2)
