@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { formatValue, groupBuses, parseVCD, valueAt } from '../src/vcd.ts'
+import {
+  bitRange,
+  formatValue,
+  groupBuses,
+  parseVCD,
+  scopeLabel,
+  signalName,
+  valueAt,
+} from '../src/vcd.ts'
 
 const singlePin = '$var wire 1 ! pin $end $enddefinitions $end'
 
@@ -123,6 +131,60 @@ test('skips incomplete, ambiguous and very large bus groups', () => {
     const { signals } = parseVCD(declarations.join(' ') + ' $enddefinitions $end')
     assert.deepEqual(groupBuses(signals), [])
   }
+})
+
+test('preserves declared index direction and nonzero endpoints in bit slices', () => {
+  const [a, b, c, d] = parseVCD(`
+    $var wire 8 ! a [15:8] $end
+    $var wire 8 ? b[0:7] $end
+    $var wire 8 # c [ 3 : -4 ] $end
+    $var wire 8 & d $end
+    $enddefinitions $end`).signals
+  assert.deepEqual(a.range, [15, 8])
+  assert.equal(bitRange(a), '[15:8]')
+  assert.equal(bitRange(a, 2, 3), '[12:10]')
+  assert.equal(bitRange(b), '[0:7]')
+  assert.equal(bitRange(b, 2, 3), '[3:5]')
+  assert.equal(bitRange(c, 1, 8), '[3:-3]')
+  assert.equal(bitRange(d, 7, 8), '[7:7]')
+})
+
+test('escapes preserve literal dots, brackets and independent HDL pin suffixes', () => {
+  const { signals } = parseVCD(String.raw`
+    $scope module tb $end
+    $scope module \a.b $end
+    $var wire 1 ! pin $end
+    $upscope $end
+    $scope module \a $end
+    $scope module b $end
+    $var wire 1 ? pin $end
+    $upscope $end $upscope $end
+    $var wire 1 # \led[0] $end
+    $var wire 1 % \led[1] $end
+    $var wire 1 @ \led [0] $end
+    $var wire 1 & \led [1] $end
+    $var wire 4 * \name[3:0] $end
+    $var wire 8 + \payload.field [7:0] $end
+    $upscope $end $enddefinitions $end #0 1@ 0&`)
+  const [flat, nested, literal, , pin, , name, payload] = signals
+  assert.deepEqual(flat.scope, ['tb', '\\a.b'])
+  assert.deepEqual(nested.scope, ['tb', '\\a', 'b'])
+  assert.notEqual(scopeLabel(flat), scopeLabel(nested))
+  assert.notEqual(flat.path, nested.path)
+  assert.notEqual(flat.id, nested.id)
+  assert.notEqual(literal.id, pin.id)
+  assert.equal(literal.pin, undefined)
+  assert.equal(pin.pin, 0)
+  assert.equal(name.name, '\\name[3:0]')
+  assert.equal(name.range, undefined)
+  assert.equal(payload.name, '\\payload.field')
+  assert.equal(bitRange(payload), '[7:0]')
+  assert.deepEqual(groupBuses(signals.slice(0, 4)), [])
+  const groups = groupBuses(signals)
+  assert.equal(groups.length, 1)
+  assert.equal(signalName(groups[0]), 'led')
+  assert.equal(valueAt(groups[0], 0), '01')
+  assert.equal(scopeLabel(groups[0]), 'tb')
 })
 
 test('reports malformed input and rejects invalid timestamps and sizes', () => {

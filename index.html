@@ -4,13 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#101215" />
-    <meta name="description" content="WaveBoard · 在浏览器中回放 Verilog VCD 波形，同步查看虚拟 FPGA 开发板与 VGA 画面。Local, interactive VCD viewer and virtual FPGA board." />
+    <meta
+      name="description"
+      content="WaveBoard · 在浏览器编写、仿真、验证与综合 Verilog。A browser-based FPGA laboratory with Icarus Verilog and Yosys."
+    />
     <link rel="icon" type="image/svg+xml" href="./waveboard.svg" />
-    <title>WaveBoard · FPGA 波形实验室</title>
+    <title>WaveBoard · FPGA 开发与仿真平台</title>
   </head>
-  <body style="margin:0;background:#101215">
+  <body style="margin: 0; background: #101215">
     <div id="root"></div>
     <noscript>WaveBoard 需要启用 JavaScript。Enable JavaScript to run WaveBoard.</noscript>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/entry.tsx"></script>
   </body>
 </html>

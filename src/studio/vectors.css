@@ -1,0 +1,93 @@
+.studio .vectors {
+  margin-top: 16px;
+}
+.vectors-body {
+  display: grid;
+  grid-template-columns: minmax(270px, 2fr) minmax(0, 3fr);
+  gap: 24px;
+  padding: 6px 22px 22px;
+}
+.vectors fieldset {
+  display: grid;
+  min-width: 0;
+  border: 0;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+}
+.vectors fieldset > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2fr;
+  gap: 8px;
+}
+.vectors label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--dim);
+}
+.vectors textarea,
+.vectors select,
+.vectors input {
+  min-width: 0;
+  width: 100%;
+  background: #10151c;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: inherit;
+  font: 13px/1.6 var(--mono);
+  padding: 7px;
+}
+.vectors textarea {
+  color: #a4ebcc;
+  resize: vertical;
+  width: 100%;
+}
+.vectors small {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--dim);
+}
+.vector-results > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--dim);
+  font-size: 13px;
+  padding-bottom: 8px;
+}
+.vector-results b {
+  color: #dfe9f3;
+  font: 600 17px var(--mono);
+}
+.vector-results button[aria-pressed='true'] {
+  background: #3e2a30;
+}
+.vector-results > pre {
+  max-height: 130px;
+  overflow: auto;
+  color: #ff9393;
+}
+.vector-results .table-box {
+  max-height: 260px;
+}
+.vector-results table {
+  font-family: var(--mono);
+}
+.studio .vectors td,
+.studio .vectors th {
+  padding: 6px 9px;
+}
+.studio .vectors td button {
+  height: 24px;
+  font-size: 12px;
+  color: var(--green);
+}
+@media (max-width: 960px) {
+  .vectors-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 6px 12px 14px;
+    gap: 12px;
+  }
+}

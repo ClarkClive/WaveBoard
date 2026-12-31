@@ -1,0 +1,339 @@
+.wb-waves {
+  container: wb-waves / inline-size;
+}
+.wb-waves .wavebar {
+  height: auto;
+  min-height: 62px;
+  flex-wrap: wrap;
+}
+.wb-waves .wavebar .tools button[aria-pressed='true'] {
+  color: var(--green);
+  background: #263c36;
+}
+.wb-waves .channel .wb-signal {
+  display: flex;
+  align-items: center;
+  position: static;
+  min-width: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+  background: none;
+  text-align: left;
+  font: inherit;
+  gap: inherit;
+  border: 0;
+  border-radius: 0;
+}
+.wb-waves .channel .wb-signal:focus-visible {
+  outline-offset: -2px;
+}
+.wb-waves .channel .wb-signal svg.lucide {
+  width: 16px;
+}
+.wb-waves .channel .wb-override {
+  font-size: 10px;
+  margin-right: -4px;
+}
+.wb-waves .wb-selected {
+  background: #5ae3b20d;
+}
+.wb-waves .channel.wb-selected {
+  background: #1f3430;
+  box-shadow: inset 3px 0 var(--green);
+}
+.wb-waves .wb-no-signals {
+  display: grid;
+  place-items: center;
+  padding: 14px;
+}
+.wb-waves .wb-inspector,
+.wb-inspector > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.wb-waves .wb-inspector {
+  padding: 7px 12px 7px 20px;
+  gap: 7px 16px;
+  flex-wrap: wrap;
+  background: #1a2526;
+  border-top: 1px solid #30423f;
+  color: #acbcbc;
+  font-size: 12px;
+}
+.wb-inspector .wb-inspect-name {
+  width: calc(var(--label) - 34px);
+  min-width: 148px;
+  gap: 9px;
+}
+.wb-inspector .wb-inspect-name code {
+  color: var(--green);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-inspector select,
+.wb-inspector input {
+  height: 28px;
+  min-width: 0;
+  background: #111a1ce6;
+  border-color: #344447;
+  color: #e4eceb;
+  font-size: 12px;
+  padding: 2px 5px;
+}
+.wb-inspector .wb-inspect-search input {
+  width: 80px;
+  font-family: var(--mono);
+}
+.wb-inspector input[aria-invalid='true'] {
+  border-color: #ca8b83;
+  color: #ffb6ae;
+}
+.wb-inspector .wb-inspect-search small {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.wb-inspector button {
+  width: 27px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+}
+.wb-inspector .wb-inspect-search button {
+  border-color: #394c4a;
+  background: #253534;
+  color: #d8ebe6;
+}
+.wb-inspector button[aria-pressed='true'] {
+  color: var(--green);
+}
+.wb-inspector svg.lucide {
+  width: 16px;
+}
+.wb-inspector .wb-inspect-actions {
+  margin-left: auto;
+}
+.wb-inspector .wb-cycle {
+  flex-wrap: wrap;
+  gap: 5px 14px;
+}
+.wb-inspector .wb-cycle span {
+  white-space: nowrap;
+}
+.wb-cycle b {
+  font: 500 12px var(--mono);
+  color: #e3eeeb;
+}
+.wb-cycle > b {
+  color: var(--green);
+}
+.wb-waves.full {
+  display: flex;
+  flex-direction: column;
+}
+.wb-waves.full .scroll-lanes {
+  flex: 1;
+  max-height: none;
+}
+.wb-waves.full .lanes {
+  min-height: 100%;
+}
+
+/* The IDE dock can be much narrower than the viewport. Size its controls by
+   panel width so splitting the editor never pushes the graph off screen. */
+.wb-waves.wb-compact {
+  --label: clamp(155px, 14vw, 200px);
+  --row: 30px;
+  --axis: 29px;
+  display: flex;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  flex-direction: column;
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+}
+.wb-compact .wavebar {
+  min-height: 39px;
+  flex: none;
+  gap: 4px 10px;
+  padding: 5px 10px;
+}
+.wb-compact .wavebar h2,
+.wb-compact .wave-foot .hint,
+.wb-compact .wavebar .jump {
+  display: none;
+}
+.wb-compact .wavebar .transport,
+.wb-compact .wavebar .tools,
+.wb-compact .wavebar .timestamp {
+  order: initial;
+  flex-basis: auto;
+}
+.wb-compact .wavebar .transport,
+.wb-compact .wavebar .tools {
+  gap: 1px;
+}
+.wb-compact .wavebar .transport button,
+.wb-compact .wavebar .tools button,
+.wb-compact .wavebar .tools button.add {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  font-size: 0;
+  gap: 0;
+}
+.wb-compact .wavebar .tools button.add {
+  margin-right: 4px;
+}
+.wb-compact .wavebar .speed select {
+  padding-block: 4px;
+  font-size: 12px;
+}
+.wb-compact .wavebar svg.lucide {
+  width: 16px;
+}
+.wb-compact .wavebar .timestamp,
+.wb-compact .timestamp button,
+.wb-compact .timestamp form {
+  font-size: 12px;
+}
+.wb-compact .scroll-lanes {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+.wb-compact .lanes {
+  min-height: 100%;
+}
+.wb-compact .wave-foot {
+  min-height: 26px;
+  padding: 2px 12px;
+  gap: 12px;
+  font-size: 11px;
+}
+.wb-compact .wave-foot .measure {
+  min-height: 21px;
+  font-size: 11px;
+}
+.wb-compact .gridline span {
+  padding-top: 7px;
+}
+.wb-compact .cursor span {
+  top: 3px;
+}
+.wb-compact .cursor:after {
+  top: 23px;
+}
+.wb-compact .channel,
+.wb-compact .axis-name {
+  font-size: 12px;
+  padding: 0 9px;
+  gap: 6px;
+}
+.wb-compact .channel:hover,
+.wb-compact .channel:focus-within {
+  padding-right: 30px;
+}
+.wb-compact .channel code {
+  font-size: 11px;
+  padding: 2px 4px;
+}
+.wb-compact .wb-inspector {
+  flex: none;
+  padding: 4px 9px;
+  gap: 5px 9px;
+}
+.wb-compact .wb-inspector .wb-cycle {
+  gap: 4px 8px;
+}
+@container wb-waves (max-width: 1100px) {
+  .wb-waves .wavebar h2 {
+    display: none;
+  }
+  .wb-waves .wb-cycle {
+    order: 4;
+    width: 100%;
+    padding: 2px 0;
+  }
+  .wb-waves .wb-inspect-name {
+    width: auto;
+    min-width: 140px;
+    flex: 1;
+  }
+  .wb-waves .wb-inspect-name code {
+    max-width: 360px;
+  }
+}
+@container wb-waves (max-width: 720px) {
+  .wb-waves:not(.wb-compact) .wavebar h2 {
+    display: flex;
+  }
+  .wb-waves .wavebar .tools i {
+    display: none;
+  }
+  .wb-waves .wave-foot .hint {
+    display: none;
+  }
+  .wb-waves .wb-inspector {
+    padding: 6px 9px;
+    gap: 6px;
+  }
+  .wb-waves .wb-inspect-search {
+    order: 3;
+    width: 100%;
+  }
+  .wb-inspector .wb-inspect-search input {
+    width: 60px;
+  }
+  .wb-inspector .wb-cycle,
+  .wb-inspector .wb-cycle b {
+    font-size: 11px;
+  }
+  .wb-waves .wb-inspect-search small {
+    margin-left: auto;
+  }
+  .wb-waves .wb-override {
+    display: none;
+  }
+  .wb-waves .wave-foot {
+    flex-wrap: wrap;
+    gap: 3px 9px;
+  }
+}
+@container wb-waves (max-width: 610px) {
+  .wb-compact .wavebar .timestamp span {
+    display: none;
+  }
+  .wb-compact .channels {
+    flex-basis: 125px;
+    width: 125px;
+  }
+  .wb-compact .channel .wb-signal small,
+  .wb-compact .channel .wb-signal svg {
+    display: none;
+  }
+}
+@container wb-waves (max-width: 445px) {
+  .wb-waves .wavebar .tools button.add {
+    width: 27px;
+    font-size: 0;
+    gap: 0;
+  }
+  .wb-compact .wavebar .timestamp {
+    margin-left: auto;
+  }
+  .wb-compact .wavebar .tools {
+    margin-left: 0;
+  }
+  .wb-waves .channel:hover,
+  .wb-waves .channel:focus-within {
+    padding-right: 6px;
+  }
+}

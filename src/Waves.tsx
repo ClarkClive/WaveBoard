@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, memo } from 'react'
+import { useLayoutEffect, useEffect, useRef, useState, memo } from 'react'
 import {
   Activity,
   Binary,
@@ -18,12 +18,23 @@ import {
   ZoomOut,
   SkipBack,
   SkipForward,
+  ScanLine,
 } from 'lucide-react'
-import { formatValue, valueAt, type Radix, type Signal, type Trace } from './vcd.ts'
+import {
+  bitRange,
+  formatValue,
+  indexAfter,
+  valueAt,
+  type Radix,
+  type Signal,
+  type Trace,
+} from './vcd.ts'
 import { scaleInfo, type T } from './model.ts'
+import { Inspector } from './analysis/Inspector.tsx'
+import { formats, readSettings, writeSettings } from './analysis/preferences.ts'
+import './analysis/waves.css'
 
 const colors = ['#5ae3b2', '#ac9afc', '#65baff', '#ffbd68', '#ec89bd', '#7ad6e4', '#bdde6c']
-const formats: Radix[] = ['hex', 'bin', 'dec', 'signed']
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(n, min))
 
 // Limit dense traces to roughly two drawn transitions per screen pixel.
@@ -38,16 +49,6 @@ function paint(
   radix: Radix,
 ) {
   const changes = s.changes
-  const indexAfter = (t: number) => {
-    let lo = 0,
-      hi = changes.length
-    while (lo < hi) {
-      const m = (lo + hi) >>> 1
-      if (changes[m].time <= t) lo = m + 1
-      else hi = m
-    }
-    return lo
-  }
   ctx.font = '11px "JetBrains Mono",monospace'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
@@ -55,11 +56,11 @@ function paint(
   const y0 = Math.round(h * 0.22) + 0.5,
     y1 = h - y0,
     mid = h / 2
-  let idx = indexAfter(start),
+  let idx = indexAfter(changes, start),
     x = 0,
     prev: number | undefined
   while (x < w) {
-    const bits = changes[idx - 1]?.value ?? 'x'
+    const bits = changes[idx - 1]?.value ?? 'x'.repeat(s.width)
     const next = changes[idx]?.time ?? Infinity
     const edge = clamp(((next - start) * w) / span, x, w)
     const c = bits.includes('x') ? '#ff8587' : bits.includes('z') ? '#d5af84' : color
@@ -100,7 +101,7 @@ function paint(
     const old = idx
     idx++
     if (((changes[idx]?.time - start) * w) / span < edge + 0.55)
-      idx = Math.max(idx, indexAfter(start + ((edge + 0.55) * span) / w))
+      idx = Math.max(idx, indexAfter(changes, start + ((edge + 0.55) * span) / w))
     if (idx > old + 1) {
       ctx.globalAlpha = 0.45
       ctx.fillRect(edge, y0, 1, y1 - y0)
@@ -161,9 +162,15 @@ type Props = {
   remove: (id: string) => void
   expanded: boolean
   expand: () => void
+  compact?: boolean
+  sessionKey?: string
 }
 
-export default function Waves({
+export default function Waves(props: Props) {
+  return <WavePanel {...props} key={props.sessionKey} />
+}
+
+function WavePanel({
   t,
   trace,
   now,
@@ -180,12 +187,20 @@ export default function Waves({
   remove,
   expanded,
   expand,
+  compact,
+  sessionKey,
 }: Props) {
   const { end } = trace
   const { format, unit, mult } = scaleInfo(trace.timescale)
-  const [radix, setRadix] = useState<Radix>('hex')
+  const [settings, setSettings] = useState(() => readSettings(sessionKey, trace))
+  const { radix, overrides, mark, active } = settings
+  const selected = rows.find((s) => s.id === active)
+  const setActive = (id?: string) => setSettings((prev) => ({ ...prev, active: id }))
+  const setMark = (time?: number) => setSettings((prev) => ({ ...prev, mark: time }))
+  useEffect(() => {
+    if (sessionKey) writeSettings(sessionKey, trace, settings)
+  }, [sessionKey, trace, settings])
   const [view, setView] = useState({ start: 0, span: end || 1 })
-  const [mark, setMark] = useState<number>()
   const [go, setGo] = useState(false)
   const [hover, setHover] = useState<number>()
   const [width, setWidth] = useState(800)
@@ -233,7 +248,7 @@ export default function Waves({
   ] as const
   return (
     <section
-      className={'panel waves' + (expanded ? ' full' : '')}
+      className={'panel waves wb-waves' + (expanded ? ' full' : compact ? ' wb-compact' : '')}
       aria-label={t('波形分析', 'Waveforms')}
     >
       <div className="wavebar">
@@ -316,6 +331,15 @@ export default function Waves({
             <Plus />
             {t('添加信号', 'Add signals')}
           </button>
+          <button
+            title={t('信号分析', 'Signal inspector')}
+            aria-label={t('信号分析', 'Signal inspector')}
+            aria-pressed={!!selected}
+            disabled={!rows.length}
+            onClick={() => setActive(selected ? undefined : rows[0]?.id)}
+          >
+            <ScanLine />
+          </button>
           <i />
           <button
             aria-label={t('缩小', 'Zoom out')}
@@ -349,6 +373,27 @@ export default function Waves({
           </button>
         </div>
       </div>
+      {selected && (
+        <Inspector
+          key={selected.id}
+          signal={selected}
+          t={t}
+          now={now}
+          timescale={trace.timescale}
+          mark={mark}
+          setMark={setMark}
+          seek={seek}
+          close={() => setActive()}
+          base={radix}
+          override={overrides.get(selected.id)}
+          setOverride={(next) => {
+            const changes = new Map(overrides)
+            if (next) changes.set(selected.id, next)
+            else changes.delete(selected.id)
+            setSettings({ ...settings, overrides: changes })
+          }}
+        />
+      )}
       <div className="scroll-lanes">
         <div className="lanes">
           <div className="channels">
@@ -358,7 +403,7 @@ export default function Waves({
                 <select
                   aria-label={t('显示进制', 'Radix')}
                   value={radix}
-                  onChange={(e) => setRadix(e.target.value as Radix)}
+                  onChange={(e) => setSettings({ ...settings, radix: e.target.value as Radix })}
                 >
                   {formats.map((v) => (
                     <option key={v} value={v}>
@@ -371,18 +416,35 @@ export default function Waves({
             </div>
             {rows.map((s, i) => {
               const color = colors[i % colors.length]
-              const value = formatValue(valueAt(s, now), radix)
+              const override = overrides.get(s.id)
+              const value = formatValue(valueAt(s, now), override ?? radix)
               const duplicate = rows.some((other) => other !== s && other.name === s.name)
               return (
-                <div className="channel" key={s.id} title={s.path + ' = ' + value}>
-                  {s.width === 1 ? <SquareActivity color={color} /> : <Binary color={color} />}
-                  <span>
-                    {duplicate ? s.path : s.name}
-                    {s.width > 1 && <small> [{s.width - 1}:0]</small>}
-                  </span>
-                  <code style={{ color }}>{value}</code>
+                <div
+                  className={'channel' + (selected === s ? ' wb-selected' : '')}
+                  key={s.id}
+                  title={s.path + ' = ' + value}
+                >
                   <button
-                    onClick={() => remove(s.id)}
+                    className="wb-signal"
+                    type="button"
+                    aria-pressed={selected === s}
+                    aria-label={t('分析 ', 'Analyze ') + s.path}
+                    onClick={() => setActive(selected === s ? undefined : s.id)}
+                  >
+                    {s.width === 1 ? <SquareActivity color={color} /> : <Binary color={color} />}
+                    <span>
+                      {duplicate ? s.path : s.name}
+                      {bitRange(s) && <small> {bitRange(s)}</small>}
+                    </span>
+                    {override && <small className="wb-override">{override.toUpperCase()}</small>}
+                    <code style={{ color }}>{value}</code>
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (selected === s) setActive()
+                      remove(s.id)
+                    }}
                     title={t('移除', 'Remove')}
                     aria-label={t('移除 ', 'Remove ') + s.path}
                   >
@@ -440,11 +502,19 @@ export default function Waves({
               </div>
             ))}
             {rows.map((s, i) => (
-              <div className="lane" key={s.id}>
-                <Lane s={s} start={start} span={span} color={colors[i % colors.length]} radix={radix} />
+              <div className={'lane' + (selected === s ? ' wb-selected' : '')} key={s.id}>
+                <Lane
+                  s={s}
+                  start={start}
+                  span={span}
+                  color={colors[i % colors.length]}
+                  radix={overrides.get(s.id) ?? radix}
+                />
               </div>
             ))}
-            {mark !== undefined && <div className="marker" style={{ left: at(mark) }} />}
+            {mark !== undefined && mark >= start && mark <= start + span && (
+              <div className="marker" style={{ left: at(mark) }} />
+            )}
             {hover !== undefined &&
               hover >= start &&
               hover <= start + span &&
@@ -467,6 +537,14 @@ export default function Waves({
           </div>
         </div>
       </div>
+      {!rows.length && (
+        <div className="wb-no-signals">
+          <button onClick={add}>
+            <Plus />
+            {t('选择要分析的信号', 'Choose signals to inspect')}
+          </button>
+        </div>
+      )}
       {span < end && (
         <input
           className="pan"
@@ -490,13 +568,20 @@ export default function Waves({
           {t('时间精度', 'Timescale')} {trace.timescale}
         </span>
         {mark !== undefined ? (
-          <button className="measure" onClick={() => setMark(undefined)}>
+          <button
+            className="measure"
+            title={t('参考游标', 'Reference') + ' · ' + format(mark)}
+            onClick={() => setMark(undefined)}
+          >
             Δ {format(Math.abs(now - mark))}
             <X size={14} />
           </button>
         ) : (
           <span className="hint">
-            {t('拖动定位 · Shift + 单击测量时间差', 'Drag to seek · Shift + click to measure Δt')}
+            {t(
+              '点击信号分析 · 拖动定位 · Shift + 单击测量时间差',
+              'Click a signal to inspect · Drag to seek · Shift + click to measure Δt',
+            )}
           </span>
         )}
       </div>

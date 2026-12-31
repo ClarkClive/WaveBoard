@@ -20,7 +20,7 @@ async function expectClock(page: Page, bcd: string) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?view=scope')
   await expect(board(page)).toBeVisible()
 })
 

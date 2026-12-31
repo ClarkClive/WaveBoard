@@ -1,0 +1,376 @@
+@media (max-width: 1250px) {
+  .studio-mast nav {
+    gap: 12px;
+  }
+  .studio-tabs {
+    gap: 8px;
+  }
+  .studio-tabs button {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .studio-tabs svg.lucide {
+    width: 16px;
+  }
+  .studio .design-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: clamp(378px, 46vh, 494px) auto auto;
+  }
+  .studio .verify-grid {
+    grid-template-columns: 100%;
+  }
+  .studio .design-grid .board-wrap > svg {
+    width: calc(100% - 26px);
+    inset: 3px 13px 7px;
+  }
+  .studio .board-strip {
+    padding: 0 13px 12px;
+  }
+}
+@media (max-width: 1040px) {
+  .studio-mast nav {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 0;
+    padding-top: 10px;
+  }
+  .studio-tabs {
+    order: 3;
+    flex: 1 1 100%;
+    justify-content: space-between;
+    height: 45px;
+  }
+  .studio-tabs button {
+    padding: 0 10px;
+  }
+  .studio .actions {
+    gap: 5px;
+  }
+  .studio .design-grid {
+    grid-template-rows: 361px auto auto;
+    gap: 0 11px;
+  }
+  .studio .save-state {
+    font-size: 0;
+    padding: 0;
+    gap: 0;
+  }
+  .studio .filetree {
+    position: absolute;
+    inset: 0 auto 0 0;
+    box-shadow: 7px 0 25px #0005;
+    z-index: 4;
+    width: 195px;
+  }
+  .studio .save-state.error {
+    font-size: 11px;
+  }
+  .studio .project-bar {
+    min-height: 58px;
+  }
+  .studio .runbar {
+    gap: 2px;
+    padding: 3px 7px;
+  }
+  .studio .runbar span {
+    max-width: 18vw;
+  }
+  .studio .board-strip .strip-buttons {
+    gap: 0;
+  }
+}
+@media (max-width: 840px) {
+  .studio .design-grid {
+    grid-template-columns: 100%;
+    grid-template-rows: 390px auto auto auto;
+    row-gap: 11px;
+  }
+  .studio .design-grid > .top {
+    grid-column: 1;
+    grid-row: 2;
+    min-height: clamp(324px, calc(36vw + 166px), 470px);
+  }
+  .studio .design-grid > .runbar {
+    grid-row: 3;
+    margin-top: 0;
+    margin-bottom: -11px;
+  }
+  .studio .design-grid > .waves:not(.full) {
+    grid-row: 4;
+  }
+  .studio .design-grid .wb-compact {
+    --label: 153px;
+  }
+  .studio .design-grid .wb-compact .wavebar h2,
+  .studio .design-grid .wb-compact .wave-foot .hint {
+    display: none;
+  }
+  .studio .runbar span {
+    display: none;
+  }
+  .studio .runbar button:nth-last-child(2) {
+    margin-left: auto;
+  }
+  .studio .project-bar .upload-trace span {
+    display: none;
+  }
+  .studio .lab-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .studio-tabs button {
+    padding: 0 4px;
+    gap: 5px;
+  }
+  .studio .design-grid .screen {
+    min-height: 225px;
+  }
+  .studio .empty-screen {
+    min-height: 290px;
+  }
+}
+@media (max-width: 665px) {
+  .studio {
+    --space: 11px;
+  }
+  .studio .brand {
+    font-size: 19px;
+  }
+  .studio .brand img {
+    width: 29px;
+    height: 29px;
+  }
+  .studio-mast nav {
+    padding-bottom: 0;
+  }
+  .studio-tabs {
+    gap: 3px;
+    height: 55px;
+    margin-top: 3px;
+  }
+  .studio-tabs button {
+    flex-direction: column;
+    gap: 3px;
+    padding: 5px 0;
+    flex: 1;
+    font-size: 11px;
+  }
+  .studio .project-bar {
+    flex-wrap: wrap;
+    gap: 1px;
+    min-height: 54px;
+  }
+  .studio .project-title {
+    gap: 6px;
+    padding: 0 4px;
+  }
+  .studio .project-title b {
+    font-size: 14px;
+    max-width: 27vw;
+  }
+  .studio .actions .compile {
+    font-size: 11px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .studio .actions .simulate,
+  .studio .actions .abort {
+    font-size: 12px;
+    gap: 5px;
+    padding: 0 10px;
+    height: 32px;
+  }
+  .studio .project-bar .save-state:not(.error) {
+    display: none;
+  }
+  .studio .runbar button small {
+    display: none;
+  }
+  .studio .runbar button {
+    font-size: 11px;
+    padding: 0 5px;
+    gap: 5px;
+  }
+  .studio .design-grid .wb-compact .wavebar {
+    padding: 7px;
+    gap: 8px 3px;
+  }
+  .studio .runbar button:last-child {
+    display: none;
+  }
+  .studio .editor-pane .cm-editor {
+    font-size: 12px;
+  }
+  .studio .design-grid {
+    grid-template-rows: 333px auto auto auto;
+  }
+  .studio .code-status {
+    font-size: 10px;
+    height: 26px;
+  }
+  .studio .design-grid .wb-compact {
+    --label: 115px;
+  }
+  .studio .verify .panel-head {
+    min-height: 64px;
+    padding: 12px;
+  }
+  .studio .verify .panel-head h2 {
+    width: 100%;
+  }
+  .studio .verify .panel-head button {
+    font-size: 12px;
+    padding: 0 7px;
+  }
+  .studio .verify-summary {
+    margin: 0 13px;
+    font-size: 11px;
+    gap: 5px;
+  }
+  .studio .verify-summary strong {
+    font-size: 27px;
+  }
+  .studio .verify-summary small {
+    font-size: 16px;
+  }
+  .studio .project-buttons {
+    gap: 6px;
+  }
+  .studio .project-buttons button {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  .studio .projects .lab-cards button {
+    padding: 12px;
+  }
+  .studio .projects .lab-cards b {
+    font-size: 13px;
+  }
+  .studio .projects .lab-cards p {
+    font-size: 11px;
+  }
+  .studio .local span {
+    max-width: 35%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .studio .event-list button {
+    gap: 9px;
+  }
+  .studio .event-list code:first-child {
+    width: 48px;
+  }
+  .studio .settings-launch {
+    padding: 0 4px;
+  }
+  .studio .local a {
+    display: none;
+  }
+  .studio .strip-buttons span {
+    font-size: 11px;
+  }
+  .studio .strip-buttons button {
+    font-size: 11px;
+    padding: 0 5px;
+  }
+  .studio .design-grid .runbar {
+    overflow: auto;
+    scrollbar-width: none;
+  }
+}
+@media (max-width: 480px) {
+  .studio .project-title svg:first-child,
+  .studio .compile svg,
+  .studio .runbar button:nth-child(2),
+  .studio .runbar button:nth-child(4) svg {
+    display: none;
+  }
+  .studio .actions {
+    gap: 3px;
+  }
+  .studio .project-title b {
+    font-size: 13px;
+    max-width: 29vw;
+  }
+  .studio .actions .upload-trace {
+    padding: 0 6px;
+  }
+  .studio .design-grid > .top {
+    min-height: calc(36vw + 167px);
+  }
+  .studio .design-grid .board-wrap > svg {
+    width: calc(100% - 16px);
+    inset: 3px 8px 7px;
+  }
+  .studio .design-grid .panel-head {
+    height: 38px;
+    min-height: 38px;
+    padding: 0 9px 0 13px;
+  }
+  .studio .design-grid .board-strip {
+    padding: 0 10px 10px;
+  }
+  .studio .stim-track {
+    padding: 8px 10px;
+  }
+  .studio .design-grid .wb-compact .channel {
+    font-size: 11px;
+  }
+  .studio .file-tabs button {
+    padding: 0 9px;
+  }
+  .studio .project-bar .actions button {
+    font-size: 11px;
+  }
+  .studio .project-bar .actions .compile {
+    padding: 0 5px;
+  }
+  .studio .runbar button {
+    padding: 0 4px;
+    gap: 4px;
+  }
+  .studio .runbar button:nth-child(3) {
+    margin-right: auto;
+  }
+  .studio .runbar button:nth-last-child(2) {
+    margin-left: 0;
+  }
+  .studio .stim-add {
+    gap: 6px;
+  }
+  .studio .stim-add label {
+    font-size: 11px;
+  }
+  .studio .stim-add input,
+  .studio .stim-add select {
+    padding: 5px;
+  }
+  .studio .stim-add button {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .studio .verify-meter {
+    margin: 8px 14px 12px;
+  }
+}
+@media (max-width: 370px) {
+  .studio .project-title b {
+    max-width: 24vw;
+  }
+  .studio .actions .simulate svg,
+  .studio .actions .upload-trace {
+    display: none;
+  }
+  .studio .lab-cards {
+    grid-template-columns: 1fr;
+  }
+  .studio .studio-tabs button {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 915px) {
+  .studio .project-launch {
+    display: none;
+  }
+}

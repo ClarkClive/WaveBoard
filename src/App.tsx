@@ -25,7 +25,7 @@ import Board from './Board.tsx'
 import Waves from './Waves.tsx'
 import VgaView from './VgaView.tsx'
 import { Dialog, Examples, Guide, Picker, PinEditor } from './Dialogs.tsx'
-import { MAX_FILE_SIZE, type Trace } from './vcd.ts'
+import { bitRange, MAX_FILE_SIZE, type Trace } from './vcd.ts'
 import Reader from './reader.worker.ts?worker&inline'
 import { asset } from './assets.ts'
 import { detectVga } from './vga.ts'
@@ -44,16 +44,34 @@ import {
   type Mode,
 } from './model.ts'
 
-type Loaded = { trace: Trace; name: string; demo?: Demo; serial: number }
-type Modal = 'guide' | 'examples' | 'signals' | Part
+export type Loaded = { trace: Trace; name: string; demo?: Demo; serial: number }
+export type Modal = 'guide' | 'examples' | 'signals' | Part
 const icons = { led: Lightbulb, digits: PanelTop, sw: ToggleRight, key: MousePointerClick }
 
-function Workspace({
+export function Workspace({
+  compact = false,
+  sessionKey,
+  live,
+  initialTime,
+  initialMode,
+  seekTo,
+  active = true,
+  onCursor,
+  extra,
   file,
   t,
   modal,
   dialog,
 }: {
+  active?: boolean
+  compact?: boolean
+  sessionKey?: string
+  live?: (port: 'sw' | 'key', bit: number, now: number) => void
+  initialMode?: Mode
+  initialTime?: number
+  seekTo?: { time: number }
+  onCursor?: (n: number) => void
+  extra?: (n: number) => import('react').ReactNode
   file: Loaded
   t: T
   modal?: Modal
@@ -64,17 +82,49 @@ function Workspace({
   const byId = useMemo(() => new Map(signals.map((s) => [s.id, s])), [signals])
   const detected = useMemo(() => detectVga(signals), [signals])
   const [vga, setVga] = useState(!!detected)
-  const [mapping, setMapping] = useState(() => mapPins(signals))
-  const defaultMode = demo && demo !== 'raster' ? 'time' : 'hex'
-  const [mode, setMode] = useState<Mode>(defaultMode)
-  const [visible, setVisible] = useState(() => initialSignals(signals, demo))
+  const prefKey = sessionKey ? 'wb:scope:' + sessionKey : ''
+  const saved = useMemo(() => {
+    if (!prefKey) return null
+    try {
+      return JSON.parse(localStorage.getItem(prefKey) ?? 'null') as {
+        mapping: ReturnType<typeof mapPins>
+        mode: Mode
+        visible: string[]
+      } | null
+    } catch {
+      return null
+    }
+  }, [prefKey])
+  const [mapping, setMapping] = useState(() => {
+    const initial = mapPins(signals)
+    if (saved?.mapping)
+      for (const k of parts) {
+        const pin = saved.mapping[k]
+        if (pin && (!pin.id || (byId.get(pin.id)?.width ?? 0) > pin.offset)) initial[k] = pin
+      }
+    return initial
+  })
+  const defaultMode = initialMode ?? (demo && demo !== 'raster' ? 'time' : 'hex')
+  const [mode, setMode] = useState<Mode>(saved?.mode ?? defaultMode)
+  const [visible, setVisible] = useState(() => {
+    const restored = saved?.visible?.filter((id) => byId.has(id))
+    return restored?.length ? restored : initialSignals(signals, demo)
+  })
+  useEffect(() => {
+    if (!prefKey) return
+    try {
+      localStorage.setItem(prefKey, JSON.stringify({ visible, mapping, mode }))
+    } catch {
+      /* Storage disabled */
+    }
+  }, [prefKey, visible, mapping, mode])
   const [expanded, setExpanded] = useState<'device' | 'waves'>()
-  const [now, setNow] = useState(demo ? Math.floor(end / 2) : 0)
+  const [now, setNow] = useState(Math.min(end, initialTime ?? (demo ? Math.floor(end / 2) : 0)))
   const [playing, setPlaying] = useState(false)
   const [loop, setLoop] = useState(true)
   const [speed, setSpeed] = useState(1)
   const time = useRef(now)
-  const running = !!end && playing && !modal
+  const running = !!end && playing && !modal && active
   const seek = useCallback(
     (n: number) => {
       setPlaying(false)
@@ -83,6 +133,12 @@ function Workspace({
     },
     [end],
   )
+  useEffect(() => {
+    if (seekTo) seek(seekTo.time)
+  }, [seekTo, seek])
+  useEffect(() => {
+    onCursor?.(now)
+  }, [onCursor, now])
   const onToggle = useCallback(() => {
     if (!end) return
     if (time.current === end) seek(0)
@@ -115,7 +171,9 @@ function Workspace({
     return () => cancelAnimationFrame(raf)
   }, [running, speed, loop, end, seek])
   useEffect(() => {
+    if (!active) return
     function key(e: KeyboardEvent) {
+      if ((e.target as HTMLElement).isContentEditable || e.defaultPrevented) return
       if (e.key === 'Escape' && !modal) {
         setExpanded(undefined)
         return
@@ -139,7 +197,7 @@ function Workspace({
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [modal, onToggle, step, seek, end])
+  }, [active, modal, onToggle, step, seek, end])
   const bits = (part: Part) =>
     pinBits(
       byId.get(mapping[part].id),
@@ -188,6 +246,19 @@ function Workspace({
               </div>
               <div className="board-wrap">
                 <Board
+                  interact={
+                    live &&
+                    (['sw', 'key'] as const).every((port) => {
+                      const pin = mapping[port],
+                        s = byId.get(pin.id)
+                      return s?.name === port && s.width === widths[port] && !pin.offset && !pin.invert
+                    })
+                      ? (port, bit) => {
+                          seek(now)
+                          live(port, bit, now)
+                        }
+                      : undefined
+                  }
                   led={bits('led')}
                   sw={bits('sw')}
                   keyBits={bits('key')}
@@ -195,6 +266,7 @@ function Workspace({
                   mode={mode}
                 />
               </div>
+              {extra?.(now)}
             </section>
             <section className="panel mapping">
               <div className="panel-head">
@@ -219,7 +291,7 @@ function Workspace({
                   const pin = mapping[part]
                   const src = byId.get(pin.id)
                   const count = part === 'digits' && mode === 'seg' ? 42 : widths[part]
-                  const high = Math.min((src?.width ?? 1) - 1, pin.offset + count - 1)
+
                   return (
                     <div className={'pin ' + part} key={part}>
                       <span>
@@ -240,11 +312,7 @@ function Workspace({
                               {pin.invert ? '~' : ''}
                               {src.name}
                             </code>
-                            {src.width > 1 && (
-                              <small>
-                                [{high}:{pin.offset}]
-                              </small>
-                            )}
+                            {src.width > 1 && <small>{bitRange(src, pin.offset, count)}</small>}
                           </>
                         ) : (
                           <small>{t('选择信号', 'Map signal')}</small>
@@ -266,6 +334,8 @@ function Workspace({
         )}
       </div>
       <Waves
+        compact={compact}
+        sessionKey={sessionKey}
         {...{ trace, t, now, running, onToggle, loop, setLoop, speed, setSpeed, seek, step, rows }}
         expanded={expanded === 'waves'}
         expand={() => setExpanded(expanded ? undefined : 'waves')}
@@ -315,7 +385,7 @@ function Workspace({
   )
 }
 
-function GithubMark() {
+export function GithubMark() {
   return (
     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
       <path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.11.79-.25.79-.56v-2.17c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.78 1.2 1.78 1.2 1.03 1.78 2.72 1.27 3.38.97.1-.75.4-1.27.74-1.56-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.46-2.31 1.2-3.12-.12-.3-.52-1.48.12-3.08 0 0 .98-.32 3.19 1.19a11.1 11.1 0 0 1 5.81 0c2.22-1.51 3.2-1.19 3.2-1.19.63 1.6.23 2.78.11 3.08a4.5 4.5 0 0 1 1.2 3.12c0 4.46-2.72 5.44-5.3 5.73.42.36.79 1.07.79 2.16v3.18c0 .32.21.68.8.56A11.6 11.6 0 0 0 12 .7Z" />
@@ -441,6 +511,7 @@ export default function App() {
             <ChevronDown />
           </button>
           <div className="nav-tools">
+            {location.protocol !== 'file:' && <a href="./">{t('设计工作台', 'Studio')}</a>}
             <button
               className="guide-btn"
               onClick={() => dialog('guide')}
@@ -509,7 +580,7 @@ export default function App() {
         <div className="local">
           <ShieldCheck />
           {t('本地解析，文件不会上传', 'Local processing · files stay on your device')}
-          <span>WaveBoard v1.0</span>
+          <span>WaveBoard 2.0 · Viewer</span>
         </div>
       </main>
       {modal === 'examples' && (

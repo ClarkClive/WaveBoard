@@ -281,15 +281,22 @@ const BoardBase = memo(function BoardBase() {
   )
 })
 
-type Props = { led: string; digits: string; sw: string; keyBits: string; mode: Mode }
-export default function Board({ led, digits, sw, keyBits, mode }: Props) {
+type Props = {
+  led: string
+  digits: string
+  sw: string
+  keyBits: string
+  mode: Mode
+  interact?: (port: 'key' | 'sw', bit: number) => void
+}
+export default function Board({ led, digits, sw, keyBits, mode, interact }: Props) {
   const segs = display(digits, mode)
   const unknown = (b: string) => b === 'x' || b === 'z'
   return (
     <svg
       viewBox="0 0 900 347"
       className="board"
-      role="img"
+      role={interact ? 'group' : 'img'}
       aria-label={'LED ' + led + ' / HEX ' + digits + ' / SW ' + sw + ' / KEY ' + keyBits}
       fontFamily="'JetBrains Mono',monospace"
     >
@@ -432,6 +439,58 @@ export default function Board({ led, digits, sw, keyBits, mode }: Props) {
           </g>
         )
       })}
+      {interact && (
+        <>
+          {seq(8).map((i) => (
+            <rect
+              className="active-pin"
+              role="button"
+              tabIndex={0}
+              aria-pressed={sw.at(i - 8) === '1'}
+              aria-label={'SW' + (7 - i)}
+              onClick={() => interact('sw', 7 - i)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  interact('sw', 7 - i)
+                }
+              }}
+              key={i}
+              x={56 + i * 37.5}
+              y={188}
+              width={34}
+              height={93}
+              rx={5}
+            >
+              <title>{'SW' + (7 - i)}</title>
+            </rect>
+          ))}
+          {seq(4).map((i) => (
+            <rect
+              className="active-pin"
+              role="button"
+              tabIndex={0}
+              aria-pressed={keyBits.at(i - 4) === '1'}
+              aria-label={'KEY' + (3 - i)}
+              onClick={() => interact('key', 3 - i)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  interact('key', 3 - i)
+                }
+              }}
+              key={i}
+              x={565 + i * 73}
+              y={193}
+              width={62}
+              height={88}
+              rx={6}
+            >
+              <title>{'KEY' + (3 - i)}</title>
+            </rect>
+          ))}
+        </>
+      )}
     </svg>
   )
 }

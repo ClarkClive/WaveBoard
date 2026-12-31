@@ -1,4 +1,4 @@
-import type { Signal } from './vcd.ts'
+import { signalName, type Signal } from './vcd.ts'
 
 export type VgaPins = Record<'clk' | 'hsync' | 'vsync' | 'r' | 'g' | 'b', Signal>
 export type VgaCrop = { x: number; y: number; width: number; height: number }
@@ -19,7 +19,7 @@ const names: Record<keyof VgaPins, string[]> = {
   b: ['vgab', 'vgablue', 'blue', 'b'],
 }
 const keys = Object.keys(names) as (keyof VgaPins)[]
-const normalize = (signal: Signal) => signal.name.toLowerCase().replaceAll('_', '')
+const normalize = (signal: Signal) => signalName(signal).toLowerCase().replaceAll('_', '')
 
 function validWidth(key: keyof VgaPins, width: number) {
   return key === 'r' || key === 'g' || key === 'b' ? width >= 1 && width <= 8 : width === 1

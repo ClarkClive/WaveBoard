@@ -1,9 +1,12 @@
 import { defineConfig } from '@playwright/test'
 
-const baseURL = 'http://127.0.0.1:4174'
+const port = Number(process.env.PW_PORT ?? 4187)
+if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error('Invalid PW_PORT')
+const baseURL = 'http://127.0.0.1:' + port
 
 export default defineConfig({
   testDir: './e2e',
+  workers: 2,
   use: {
     baseURL,
     channel: process.env.PW_CHANNEL,
@@ -11,8 +14,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'npm run preview -- --port 4174 --strictPort',
+    command: 'npm run preview -- --port ' + port + ' --strictPort',
     url: baseURL,
-    reuseExistingServer: true,
+    reuseExistingServer: false,
   },
 })

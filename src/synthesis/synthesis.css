@@ -1,0 +1,449 @@
+.syn-shell {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 154px);
+  min-height: 640px;
+  max-height: 1250px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 13px;
+  overflow: hidden;
+}
+.syn-shell:fullscreen {
+  height: 100dvh;
+  min-height: 0;
+  max-height: none;
+  border-radius: 0;
+}
+.syn-header,
+.syn-toolbar,
+.syn-actions,
+.syn-id,
+.syn-indicator,
+.syn-bottom,
+.syn-zoom,
+.syn-alert,
+.syn-info h3,
+.syn-row,
+.syn-tabs {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.syn-header {
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 19px;
+  gap: 14px;
+}
+.syn-header h2 {
+  margin: 0;
+  font-size: 16px;
+  gap: 8px;
+}
+.syn-id {
+  padding-left: 14px;
+  border-left: 1px solid #343c45;
+  color: var(--dim);
+  font-size: 12px;
+}
+.syn-id code {
+  color: #e4ebf4;
+  max-width: 20ch;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.syn-actions {
+  margin-left: auto;
+}
+.syn-actions button {
+  height: 36px;
+  padding: 0 13px;
+}
+.syn-actions svg.lucide,
+.syn-toolbar svg.lucide,
+.syn-alert svg.lucide,
+.syn-zoom svg.lucide,
+.syn-info svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.syn-alert {
+  background: #382c1d;
+  color: #f1c477;
+  font-size: 13px;
+  padding: 10px 18px;
+}
+.syn-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(270px, 23%, 350px);
+  flex: 1;
+  min-height: 0;
+}
+.syn-board,
+.syn-sidebar {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.syn-toolbar,
+.syn-tabs {
+  height: 52px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 0 16px;
+  color: #cad4df;
+  font-size: 13px;
+  background: #171b21;
+}
+.syn-toolbar select {
+  max-width: 55%;
+  padding: 5px 10px;
+  font: 12px var(--mono);
+  text-overflow: ellipsis;
+}
+.syn-toolbar svg.lucide,
+.syn-info h3 > svg.lucide {
+  color: var(--green);
+}
+.syn-indicator {
+  margin-left: auto;
+  font: 12px var(--mono);
+  color: var(--dim);
+  gap: 6px;
+}
+.syn-indicator .lucide-triangle-alert,
+.syn-error .lucide,
+.syn-tabs .lucide-triangle-alert {
+  color: #efbd71;
+}
+.syn-tabs .lucide-triangle-alert {
+  width: 14px;
+}
+.syn-canvas {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+  flex: 1;
+  background:
+    radial-gradient(circle, #27303b 1px, transparent 1.2px) center / 20px 20px,
+    #0f1318;
+}
+.syn-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.syn-scene > svg {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  font-family: var(--mono);
+  touch-action: none;
+  user-select: none;
+  outline-offset: -2px;
+}
+.syn-scene > svg:active {
+  cursor: grabbing;
+}
+.syn-scene > svg:focus-visible {
+  outline: 1px solid var(--green);
+}
+.syn-symbol {
+  cursor: pointer;
+  outline: none;
+}
+.syn-symbol:focus-visible > rect:first-of-type,
+.syn-symbol:hover > rect:first-of-type {
+  stroke-width: 2.5;
+  stroke-opacity: 1;
+}
+.syn-zoom {
+  position: absolute;
+  right: 15px;
+  bottom: 15px;
+  gap: 1px;
+  border: 1px solid #343e49;
+  border-radius: 8px;
+  padding: 3px;
+  background: #1b212a;
+  box-shadow: 0 4px 22px #0004;
+}
+.syn-zoom button {
+  font: 12px var(--mono);
+  color: #dae3ef;
+  min-width: 32px;
+}
+.syn-zoom button:nth-child(2) {
+  min-width: 49px;
+}
+.syn-intro {
+  padding: 28px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: min(440px, 100%);
+  gap: 15px;
+  background: radial-gradient(ellipse, #0f1318 25%, transparent 75%);
+}
+.syn-intro h3 {
+  font-size: 19px;
+  font-weight: 600;
+}
+.syn-intro p,
+.syn-info p {
+  font-size: 13px;
+  color: var(--dim);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.syn-intro > svg.lucide {
+  width: 26px;
+  height: 26px;
+}
+.syn-spin {
+  animation: syn-spin 1.3s linear infinite;
+  color: var(--green);
+}
+@keyframes syn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .syn-spin {
+    animation: none;
+  }
+}
+.syn-error {
+  min-width: 0;
+  max-width: min(560px, 100%);
+  max-height: 100%;
+  overflow: auto;
+}
+.syn-error pre,
+.syn-info pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font: 12px/1.7 var(--mono);
+  color: #cfd9e5;
+}
+.syn-error pre {
+  color: #ffbe9f;
+  max-width: 100%;
+  max-height: 175px;
+  overflow: auto;
+  text-align: left;
+}
+.syn-bottom {
+  min-height: 36px;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--dim);
+  padding: 7px 15px;
+  border-top: 1px solid var(--line);
+}
+.syn-sidebar {
+  border-left: 1px solid var(--line);
+  background: #161a20;
+}
+.syn-tabs {
+  padding: 0 12px;
+  gap: 4px;
+}
+.syn-tabs button {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  padding: 0 4px;
+  gap: 4px;
+  line-height: 1;
+}
+.syn-tabs button.syn-chosen {
+  background: #263338;
+  color: #84e9c8;
+  font-weight: 600;
+}
+.syn-info {
+  overflow: auto;
+  padding: 19px 18px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.syn-info h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 15px;
+}
+.syn-info h3 button {
+  margin-left: auto;
+}
+.syn-info h4 {
+  color: var(--dim);
+  font-weight: 500;
+  font-size: 12px;
+  margin: 22px 0 9px;
+}
+.syn-info code {
+  font-size: 12px;
+  color: #ccd6e2;
+}
+.syn-info button.syn-peer {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  font: 11px var(--mono);
+  color: #8db8d6;
+}
+.syn-info button.syn-peer span {
+  flex: 1;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.syn-info p {
+  font-size: 12px;
+  margin-top: 18px;
+}
+.syn-info .syn-warning {
+  font: 11px/1.7 var(--mono);
+  color: #e7b568;
+  display: flex;
+  text-align: left;
+  padding: 8px;
+  margin: 0 0 8px;
+  background: #392d1d66;
+}
+.syn-info .syn-jump,
+.syn-info .syn-file {
+  display: flex;
+  padding: 8px;
+  margin: 10px 0;
+  max-width: 100%;
+  text-align: left;
+  font: 12px var(--mono);
+  color: #bdcfe4;
+}
+.syn-info .syn-file {
+  width: 100%;
+  margin: 2px 0;
+  justify-content: flex-start;
+  padding-left: 0;
+}
+.syn-info .syn-file .lucide:last-child {
+  margin-left: auto;
+  color: #8593a5;
+}
+.syn-meters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.syn-meters > div {
+  padding: 11px 4px;
+  text-align: center;
+  border-radius: 7px;
+  background: #212832;
+  color: var(--dim);
+  font-size: 12px;
+}
+.syn-meters strong {
+  display: block;
+  font: 600 19px var(--mono);
+  margin-bottom: 5px;
+  color: #e6edf6;
+}
+.syn-row {
+  padding: 9px 0;
+  justify-content: space-between;
+  position: relative;
+  border-bottom: 1px solid var(--line);
+}
+.syn-row span {
+  text-align: right;
+  color: #bdcde0;
+  font: 12px var(--mono);
+}
+.syn-row i {
+  height: 2px;
+  position: absolute;
+  bottom: -1px;
+  background: #51b69d;
+  border-radius: 2px;
+}
+@media (max-width: 850px) {
+  .syn-shell {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+  .syn-header {
+    padding: 12px;
+    gap: 8px;
+  }
+  .syn-header h2 {
+    font-size: 14px;
+  }
+  .syn-actions button.primary,
+  .syn-actions button.outline {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .syn-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .syn-board {
+    height: clamp(450px, 62dvh, 720px);
+  }
+  .syn-sidebar {
+    border-left: none;
+    border-top: 1px solid var(--line);
+    max-height: 380px;
+  }
+  .syn-shell:fullscreen {
+    overflow: auto;
+  }
+  .syn-shell:fullscreen .syn-sidebar {
+    display: none;
+  }
+  .syn-shell:fullscreen .syn-board {
+    height: auto;
+    flex: 1;
+  }
+  .syn-toolbar {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .syn-indicator {
+    font-size: 11px;
+  }
+  .syn-intro {
+    padding: 18px;
+  }
+  .syn-intro svg {
+    max-width: 100%;
+  }
+  .syn-intro h3 {
+    font-size: 16px;
+  }
+  .syn-bottom {
+    font-size: 11px;
+  }
+  .syn-bottom span + span {
+    display: none;
+  }
+  .syn-info {
+    padding: 14px;
+  }
+  .syn-zoom {
+    right: 8px;
+    bottom: 8px;
+  }
+}

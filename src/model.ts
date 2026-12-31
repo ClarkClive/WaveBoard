@@ -1,4 +1,4 @@
-import { valueAt, formatValue, type Signal } from './vcd.ts'
+import { signalName, valueAt, formatValue, type Signal } from './vcd.ts'
 export type T = (zh: string, en: string) => string
 export type Demo = 'clock' | 'chaser' | 'pwm' | 'raster'
 export const demos = (t: T) => ({
@@ -44,7 +44,7 @@ export function mapPins(signals: Signal[]): Mapping {
     let best = Infinity
     let id = ''
     for (const s of signals) {
-      const rank = aliases[part].indexOf(s.name.toLowerCase().replaceAll('_', ''))
+      const rank = aliases[part].indexOf(signalName(s).toLowerCase().replaceAll('_', ''))
       if (rank < 0) continue
       const score = rank + (s.width === widths[part] ? 0 : 2)
       if (score < best) {
@@ -57,14 +57,23 @@ export function mapPins(signals: Signal[]): Mapping {
   return map
 }
 export function initialSignals(signals: Signal[], demo?: Demo) {
+  const names = new Set(signals.map((s) => signalName(s).toLowerCase()))
   const order =
-    demo === 'clock'
-      ? ['clk', 'blink', 'led', 'seconds', 'carry', 'key', 'digits', 'sw']
-      : demo === 'raster'
-        ? ['pclk', 'hsync', 'vsync', 'r', 'g', 'b']
-        : ['clk', 'pwm_out', 'led', 'sw', 'key', 'digits']
+    names.has('sclk') && names.has('mosi')
+      ? ['cs_n', 'sclk', 'mosi', 'miso', 'led', 'sw']
+      : names.has('sda') && names.has('scl')
+        ? ['scl', 'sda', 'drive_low', 'nack', 'led', 'sw']
+        : names.has('tx')
+          ? ['clk', 'tx', 'busy', 'sw', 'key', 'led']
+          : names.has('instruction') && names.has('pc')
+            ? ['clk', 'pc', 'instruction', 'a', 'b', 'led']
+            : demo === 'clock'
+              ? ['clk', 'blink', 'led', 'seconds', 'carry', 'key', 'digits', 'sw']
+              : demo === 'raster' || names.has('pclk')
+                ? ['pclk', 'hsync', 'vsync', 'r', 'g', 'b']
+                : ['clk', 'pwm_out', 'led', 'sw', 'key', 'digits']
   const priority = order
-    .map((name) => signals.find((s) => s.name.toLowerCase() === name))
+    .map((name) => signals.find((s) => signalName(s).toLowerCase() === name))
     .filter((s) => !!s)
   const seen = new Set<Signal['changes']>()
   const list: Signal[] = []

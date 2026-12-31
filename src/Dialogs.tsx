@@ -8,12 +8,13 @@ import {
   Timer,
   SlidersHorizontal,
   Lightbulb,
-  Search,
   X,
   ChevronRight,
 } from 'lucide-react'
 import { demos, labels, widths, type Demo, type Part, type Mode, type T, type Pin } from './model.ts'
-import { type Signal } from './vcd.ts'
+import { ScopePicker as Picker } from './analysis/ScopePicker.tsx'
+export { Picker }
+import { bitRange, type Signal } from './vcd.ts'
 import { asset, offline } from './assets.ts'
 
 export function Dialog({
@@ -160,54 +161,6 @@ export function Guide({ t }: { t: T }) {
     </div>
   )
 }
-type PickerProps = {
-  t: T
-  signals: Signal[]
-  selected: string[]
-  toggle: (s: Signal) => void
-  disabled?: (s: Signal) => boolean
-}
-export function Picker({ t, signals, selected, toggle, disabled }: PickerProps) {
-  const [query, setQuery] = useState('')
-  const [limit, setLimit] = useState(100)
-  const matches = signals.filter((s) => s.path.toLowerCase().includes(query.trim().toLowerCase()))
-  return (
-    <>
-      <label className="search">
-        <Search />
-        <input
-          autoFocus
-          placeholder={t('搜索信号或模块路径', 'Search by signal or module path')}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value)
-            setLimit(100)
-          }}
-        />
-      </label>
-      <div className="results">
-        {matches.slice(0, limit).map((s) => (
-          <button
-            key={s.id}
-            onClick={() => toggle(s)}
-            aria-pressed={selected.includes(s.id)}
-            disabled={disabled?.(s)}
-          >
-            <span className="check">{selected.includes(s.id) && <Check size={14} />}</span>
-            <code>{s.path}</code>
-            <small>{s.width} bit</small>
-          </button>
-        ))}
-        {!matches.length && <p>{t('没有匹配的信号', 'No matching signals')}</p>}
-        {limit < matches.length && (
-          <button onClick={() => setLimit(limit + 100)}>
-            {t('加载更多', 'Load more')} ({matches.length - limit})
-          </button>
-        )}
-      </div>
-    </>
-  )
-}
 export function PinEditor({
   t,
   signals,
@@ -240,9 +193,7 @@ export function PinEditor({
         <p>
           {labels(t)[part]}　←　
           <code>
-            {source
-              ? source.name + ' [' + Math.min(max, pin.offset + width - 1) + ':' + pin.offset + ']'
-              : t('未连接', 'Unmapped')}
+            {source ? source.name + ' ' + bitRange(source, pin.offset, width) : t('未连接', 'Unmapped')}
           </code>
         </p>
         {part === 'digits' && (

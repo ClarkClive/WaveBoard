@@ -1,9 +1,9 @@
 // Bundle the tested production output into a self-contained file:// app.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-const read = (file) => readFileSync(join('dist', file), 'utf8')
+const read = (file) => readFileSync(join('.local/viewer', file), 'utf8')
 const data = (file, mime) =>
-  'data:' + mime + ';base64,' + readFileSync(join('dist', file)).toString('base64')
+  'data:' + mime + ';base64,' + readFileSync(join('.local/viewer', file)).toString('base64')
 const embedded = { 'waveboard.svg': data('waveboard.svg', 'image/svg+xml') }
 for (const file of readdirSync('dist/examples')) {
   if (!/\.(v|vcd)$/.test(file)) continue
@@ -25,7 +25,7 @@ const notices = licenses
   .join('\n\n')
 writeFileSync('dist/THIRD-PARTY.txt', notices)
 
-const built = read('index.html')
+const built = read('viewer.html')
 const js = /<script type="module"[^>]*src="([^"]+)"[^>]*><\/script>/
 const css = /<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/
 const script = read(built.match(js)[1]).replace(/<\/script/gi, '<\\/script')

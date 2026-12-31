@@ -1,10 +1,65 @@
 /** Time is in integer ticks of the file's timescale. Values are MSB first. */
 export type Change = { time: number; value: string }
-export type Signal = { id: string; name: string; path: string; width: number; changes: Change[] }
+export type Signal = {
+  id: string
+  name: string
+  path: string
+  width: number
+  changes: Change[]
+  /** Raw HDL tokens. Dots inside escaped identifiers are not hierarchy separators. */
+  scope?: string[]
+  range?: [number, number]
+  pin?: number
+  escaped?: boolean
+}
 export type Trace = { signals: Signal[]; end: number; timescale: string; times: number[] }
 export type Radix = 'bin' | 'hex' | 'dec' | 'signed'
 
 export const MAX_FILE_SIZE = 32 * 1024 * 1024
+
+/** A Verilog escape extends to the next whitespace, including dots and brackets. */
+function scopePath(scope: string[]): string {
+  return scope
+    .map((part) =>
+      part.startsWith('\\') ? part + ' ' : part.includes('.') ? JSON.stringify(part) : part,
+    )
+    .join('.')
+}
+
+export function scopeLabel(s: Signal): string {
+  return s.scope ? scopePath(s.scope).trimEnd() : s.path.slice(0, -s.name.length).replace(/\.$/, '')
+}
+
+export function signalName(s: Signal): string {
+  return s.name.replace(/^\\/, '').replace(/ \[/g, '[')
+}
+
+/** Offsets count from the rightmost (least-significant) bit in either direction. */
+export function bitRange(s: Signal, offset = 0, count = s.width): string {
+  if (s.width === 1 && !s.range) return ''
+  const [left, right] = s.range ?? [s.width - 1, 0]
+  const step = left < right ? -1 : 1
+  return `[${right + step * Math.min(s.width - 1, offset + count - 1)}:${right + step * offset}]`
+}
+
+function referenceInfo(reference: string[], width: number) {
+  const escaped = reference[0].startsWith('\\')
+  // Only a separate suffix can select part of an escaped identifier. In
+  // particular, "\\led[0]" is a literal identifier, "\\led [0]" is a pin.
+  const text = (escaped ? reference.slice(1) : reference).join('')
+  const prefix = escaped ? reference[0] : ''
+  const vector = /\[(-?\d+):(-?\d+)\]$/.exec(text)
+  if (vector) {
+    const range: [number, number] = [Number(vector[1]), Number(vector[2])]
+    if (range.every(Number.isSafeInteger) && Math.abs(range[0] - range[1]) + 1 === width) {
+      return { name: prefix + text.slice(0, vector.index), escaped, range }
+    }
+  }
+  const index = width === 1 && /\[(-?\d+)\]$/.exec(text)
+  const name = prefix + (escaped && text ? ' ' : '') + text
+  if (index && Number.isSafeInteger(Number(index[1]))) return { name, escaped, pin: Number(index[1]) }
+  return { name, escaped }
+}
 
 function normalize(bits: string, width: number): string {
   // VCD omits leading zeroes, or repeated leading X/Z bits.
@@ -51,9 +106,9 @@ export function parseVCD(text: string): Trace {
     if (!/^\d+$/.test(size) || width < 1 || width > 4096) {
       throw new Error('Signal widths must be between 1 and 4096 bits.')
     }
-    // Keep individual pin indices (e.g. LED [7]), strip only vector ranges.
-    const name = reference.join('').replace(/\[-?\d+:-?\d+\]$/, '')
-    const path = [...scopes, name].join('.')
+    const info = referenceInfo(reference, width)
+    const { name } = info
+    const path = scopes.length ? scopePath(scopes) + '.' + name : name
     pathLength += path.length
     if (!name || path.length > 4096 || pathLength > 8 * 1024 * 1024) {
       throw new Error('Invalid or oversized VCD signal path.')
@@ -62,11 +117,14 @@ export function parseVCD(text: string): Trace {
     // Aliases in nested modules share the same event storage.
     const alias = byCode.get(code)
     if (alias && alias.width !== width) throw new Error('VCD aliases have inconsistent widths.')
-    let id = path
+    // Preserve simple IDs for existing projects and use token boundaries for
+    // names with punctuation that can also occur in a path or a bit select.
+    const base = signalId(scopes, name, path)
+    let id = base
     let suffix = signals.length
-    while (ids.has(id)) id = `${path}#${++suffix}`
+    while (ids.has(id)) id = `${base}#${++suffix}`
     ids.add(id)
-    const signal = { id, name, path, width, changes: alias?.changes ?? [] }
+    const signal = { id, ...info, scope: scopes.slice(), path, width, changes: alias?.changes ?? [] }
     signals.push(signal)
     if (!alias) byCode.set(code, signal)
   }
@@ -161,9 +219,16 @@ export function parseVCD(text: string): Trace {
   return { signals, end: time, timescale, times }
 }
 
-/** Last event at or before the cursor. Undriven signals remain unknown. */
-export function valueAt(signal: Signal, time: number): string {
-  const { changes, width } = signal
+function signalId(scope: string[], name: string, path: string): string {
+  return name.includes('.') ||
+    name.startsWith('\\') ||
+    scope.some((s) => s.includes('.') || s.startsWith('\\'))
+    ? JSON.stringify([...scope, name])
+    : path
+}
+
+/** Index of the first event strictly after an integer or fractional cursor time. */
+export function indexAfter(changes: readonly Change[], time: number): number {
   let lo = 0
   let hi = changes.length
   while (lo < hi) {
@@ -171,7 +236,12 @@ export function valueAt(signal: Signal, time: number): string {
     if (changes[mid].time <= time) lo = mid + 1
     else hi = mid
   }
-  return lo ? changes[lo - 1].value : 'x'.repeat(width)
+  return lo
+}
+
+/** Last event at or before the cursor. Undriven signals remain unknown. */
+export function valueAt(signal: Signal, time: number): string {
+  return signal.changes[indexAfter(signal.changes, time) - 1]?.value ?? 'x'.repeat(signal.width)
 }
 
 export function formatValue(bits: string, radix: Radix): string {
@@ -200,21 +270,23 @@ export function groupBuses(signals: Signal[]): Signal[] {
   const groups = new Map<string, Signal[]>()
   const taken = new Set(signals.map((s) => s.id))
   for (const signal of signals) {
-    if (signal.width !== 1) continue
+    if (signal.width !== 1 || (signal.escaped && signal.pin === undefined)) continue
     const match = /\[-?\d+\]$/.exec(signal.name)
     if (!match || match.index === 0) continue
-    const path = signal.path.slice(0, -match[0].length)
-    if (taken.has(path)) continue
-    const group = groups.get(path) ?? []
+    const path = signal.path.slice(0, -match[0].length).trimEnd()
+    const name = signal.name.slice(0, match.index).trimEnd()
+    const id = signalId(signal.scope ?? [], name, path)
+    if (taken.has(id)) continue
+    const group = groups.get(id) ?? []
     group.push(signal)
-    groups.set(path, group)
+    groups.set(id, group)
   }
 
   let changeBudget = 100_000
   let bitBudget = 8 * 1024 * 1024
   const buses: Signal[] = []
-  const pin = (s: Signal) => Number(s.name.slice(s.name.lastIndexOf('[') + 1, -1))
-  for (const [path, pins] of groups) {
+  const pin = (s: Signal) => s.pin ?? Number(s.name.slice(s.name.lastIndexOf('[') + 1, -1))
+  for (const [id, pins] of groups) {
     const width = pins.length
     if (width < 2 || width > 128) continue
     pins.sort((a, b) => pin(b) - pin(a))
@@ -243,8 +315,10 @@ export function groupBuses(signals: Signal[]): Signal[] {
       }
       changes.push({ time, value: bits.join('') })
     }
-    const name = pins[0].name.replace(/\[\d+\]$/, '')
-    buses.push({ id: path, name, path, width, changes })
+    const { scope, escaped } = pins[0]
+    const name = pins[0].name.replace(/ ?\[\d+\]$/, '')
+    const path = pins[0].path.replace(/ ?\[\d+\]$/, '')
+    buses.push({ id, name, path, width, changes, scope, escaped, range: [width - 1, 0] })
   }
   return buses
 }
