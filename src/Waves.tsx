@@ -1,0 +1,505 @@
+import { useLayoutEffect, useRef, useState, memo } from 'react'
+import {
+  Activity,
+  Binary,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeftRight,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  Plus,
+  Repeat2,
+  SquareActivity,
+  X,
+  ZoomIn,
+  ZoomOut,
+  SkipBack,
+  SkipForward,
+} from 'lucide-react'
+import { formatValue, valueAt, type Radix, type Signal, type Trace } from './vcd.ts'
+import { scaleInfo, type T } from './model.ts'
+
+const colors = ['#5ae3b2', '#ac9afc', '#65baff', '#ffbd68', '#ec89bd', '#7ad6e4', '#bdde6c']
+const formats: Radix[] = ['hex', 'bin', 'dec', 'signed']
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(n, min))
+
+// Limit dense traces to roughly two drawn transitions per screen pixel.
+function paint(
+  ctx: CanvasRenderingContext2D,
+  s: Signal,
+  start: number,
+  span: number,
+  w: number,
+  h: number,
+  color: string,
+  radix: Radix,
+) {
+  const changes = s.changes
+  const indexAfter = (t: number) => {
+    let lo = 0,
+      hi = changes.length
+    while (lo < hi) {
+      const m = (lo + hi) >>> 1
+      if (changes[m].time <= t) lo = m + 1
+      else hi = m
+    }
+    return lo
+  }
+  ctx.font = '11px "JetBrains Mono",monospace'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.lineWidth = 1.45
+  const y0 = Math.round(h * 0.22) + 0.5,
+    y1 = h - y0,
+    mid = h / 2
+  let idx = indexAfter(start),
+    x = 0,
+    prev: number | undefined
+  while (x < w) {
+    const bits = changes[idx - 1]?.value ?? 'x'
+    const next = changes[idx]?.time ?? Infinity
+    const edge = clamp(((next - start) * w) / span, x, w)
+    const c = bits.includes('x') ? '#ff8587' : bits.includes('z') ? '#d5af84' : color
+    ctx.strokeStyle = c
+    ctx.fillStyle = c
+    ctx.beginPath()
+    if (s.width === 1) {
+      const y = bits === '1' ? y0 : bits === '0' ? y1 : mid
+      ctx.moveTo(x, prev ?? y)
+      ctx.lineTo(x, y)
+      ctx.lineTo(edge, y)
+      ctx.stroke()
+      if (y === y0) {
+        ctx.globalAlpha = 0.075
+        ctx.fillRect(x, y0, edge - x, y1 - y0)
+        ctx.globalAlpha = 1
+      }
+      prev = y
+    } else {
+      const delta = Math.min(4, (edge - x) / 2)
+      ctx.moveTo(x, mid)
+      ctx.lineTo(x + delta, y0)
+      ctx.lineTo(edge - delta, y0)
+      ctx.lineTo(edge, mid)
+      ctx.lineTo(edge - delta, y1)
+      ctx.lineTo(x + delta, y1)
+      ctx.closePath()
+      ctx.globalAlpha = 0.08
+      ctx.fill()
+      ctx.globalAlpha = 1
+      ctx.stroke()
+      if (edge - x > 14) {
+        const str = formatValue(bits, radix)
+        if (ctx.measureText(str).width + 10 < edge - x) ctx.fillText(str, (edge + x) / 2, mid + 0.5)
+      }
+    }
+    if (edge >= w) break
+    const old = idx
+    idx++
+    if (((changes[idx]?.time - start) * w) / span < edge + 0.55)
+      idx = Math.max(idx, indexAfter(start + ((edge + 0.55) * span) / w))
+    if (idx > old + 1) {
+      ctx.globalAlpha = 0.45
+      ctx.fillRect(edge, y0, 1, y1 - y0)
+      ctx.globalAlpha = 1
+      prev = undefined
+    }
+    x = edge
+  }
+}
+
+const Lane = memo(function Lane({
+  s,
+  start,
+  span,
+  radix,
+  color,
+}: {
+  s: Signal
+  start: number
+  span: number
+  radix: Radix
+  color: string
+}) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current!
+    const observer = new ResizeObserver(() => {
+      const w = el.clientWidth,
+        h = el.clientHeight
+      if (!w || !h) return
+      const ratio = Math.min(devicePixelRatio, 3)
+      el.width = w * ratio
+      el.height = h * ratio
+      const ctx = el.getContext('2d')!
+      ctx.scale(ratio, ratio)
+      paint(ctx, s, start, span, w, h, color, radix)
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [s, start, span, color, radix])
+  return <canvas ref={ref} aria-hidden="true" />
+})
+
+type Props = {
+  trace: Trace
+  t: T
+  now: number
+  running: boolean
+  onToggle: () => void
+  loop: boolean
+  setLoop: (v: boolean) => void
+  speed: number
+  setSpeed: (v: number) => void
+  seek: (v: number) => void
+  step: (v: boolean) => void
+  add: () => void
+  rows: Signal[]
+  remove: (id: string) => void
+  expanded: boolean
+  expand: () => void
+}
+
+export default function Waves({
+  t,
+  trace,
+  now,
+  running,
+  onToggle,
+  loop,
+  setLoop,
+  speed,
+  setSpeed,
+  seek,
+  step,
+  rows,
+  add,
+  remove,
+  expanded,
+  expand,
+}: Props) {
+  const { end } = trace
+  const { format, unit, mult } = scaleInfo(trace.timescale)
+  const [radix, setRadix] = useState<Radix>('hex')
+  const [view, setView] = useState({ start: 0, span: end || 1 })
+  const [mark, setMark] = useState<number>()
+  const [go, setGo] = useState(false)
+  const [hover, setHover] = useState<number>()
+  const [width, setWidth] = useState(800)
+  const plot = useRef<HTMLDivElement>(null)
+  const { span } = view
+  const start = clamp(
+    now < view.start
+      ? Math.floor(now / span) * span
+      : now > view.start + span
+        ? Math.floor(now / span) * span
+        : view.start,
+    0,
+    Math.max(end - span, 0),
+  )
+  const at = (time: number) => ((time - start) / span) * 100 + '%'
+  useLayoutEffect(() => {
+    const obs = new ResizeObserver(() => setWidth(plot.current!.clientWidth))
+    obs.observe(plot.current!)
+    return () => obs.disconnect()
+  }, [])
+  function zoom(factor: number) {
+    const next = clamp(Math.round(span * factor), 1, end || 1)
+    setView({ start: clamp(Math.round(now - next / 2), 0, end - next), span: next })
+  }
+  const rough = span / Math.max(1, Math.floor(width / 88))
+  const power = 10 ** Math.floor(Math.log10(rough))
+  const tick = Math.max(1, ([1, 2, 2.5, 5, 10].find((n) => n * power >= rough) ?? 10) * power)
+  const ticks = Array.from({ length: Math.ceil(span / tick) + 1 }, (_, i) =>
+    Math.round((Math.ceil(start / tick) + i) * tick),
+  ).filter((v, i, a) => v <= start + span && v !== a[i - 1])
+  function timeAt(x: number) {
+    const rect = plot.current!.getBoundingClientRect()
+    return clamp(Math.round(start + ((x - rect.left) / rect.width) * span), start, start + span)
+  }
+  const controls = [
+    [SkipBack, t('回到起点 (Home)', 'Start (Home)'), () => seek(0)],
+    [ChevronLeft, t('上一个时间点 (←)', 'Previous timestamp (←)'), () => step(false)],
+    [
+      running ? Pause : Play,
+      running ? t('暂停 (空格)', 'Pause (Space)') : t('播放 (空格)', 'Play (Space)'),
+      onToggle,
+    ],
+    [ChevronRight, t('下一个时间点 (→)', 'Next timestamp (→)'), () => step(true)],
+    [SkipForward, t('跳到末尾 (End)', 'End (End)'), () => seek(end)],
+  ] as const
+  return (
+    <section
+      className={'panel waves' + (expanded ? ' full' : '')}
+      aria-label={t('波形分析', 'Waveforms')}
+    >
+      <div className="wavebar">
+        <h2>
+          <Activity />
+          {t('波形分析', 'Waveforms')}
+        </h2>
+        <div className="transport">
+          {controls.map(([Icon, name, fn], i) => (
+            <button
+              key={i}
+              className={i === 2 ? 'play' : i === 0 || i === 4 ? 'jump' : ''}
+              aria-label={name}
+              title={name}
+              onClick={fn}
+              disabled={!end}
+            >
+              <Icon size={i === 2 ? 16 : 18} fill={i === 2 ? 'currentColor' : 'none'} />
+            </button>
+          ))}
+          <button
+            title={t('循环播放', 'Loop')}
+            aria-label={t('循环播放', 'Loop')}
+            aria-pressed={loop}
+            onClick={() => setLoop(!loop)}
+          >
+            <Repeat2 />
+          </button>
+          <label className="select speed">
+            <select
+              aria-label={t('回放速度', 'Playback speed')}
+              value={speed}
+              onChange={(e) => setSpeed(+e.target.value)}
+            >
+              {[0.1, 0.25, 0.5, 1, 2, 4, 8].map((v) => (
+                <option key={v} value={v}>
+                  {v}×
+                </option>
+              ))}
+            </select>
+            <ChevronDown />
+          </label>
+        </div>
+        <div className="timestamp">
+          {go ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                const input = e.currentTarget.elements.namedItem('time') as HTMLInputElement
+                seek(Math.round(+input.value / mult))
+                setGo(false)
+              }}
+            >
+              <input
+                type="number"
+                aria-label={t('跳转时间', 'Go to time')}
+                name="time"
+                min="0"
+                max={end * mult}
+                step={mult}
+                autoFocus
+                required
+                defaultValue={now * mult}
+                onBlur={() => setGo(false)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setGo(false)
+                }}
+              />
+              {unit}
+            </form>
+          ) : (
+            <button title={t('点击输入时间', 'Click to go to time')} onClick={() => setGo(true)}>
+              {format(now)}
+            </button>
+          )}
+          <span> / {format(end)}</span>
+        </div>
+        <div className="tools">
+          <button className="outline add" onClick={add} aria-label={t('添加信号', 'Add signals')}>
+            <Plus />
+            {t('添加信号', 'Add signals')}
+          </button>
+          <i />
+          <button
+            aria-label={t('缩小', 'Zoom out')}
+            title={t('缩小', 'Zoom out')}
+            onClick={() => zoom(2)}
+            disabled={span >= end}
+          >
+            <ZoomOut />
+          </button>
+          <button
+            aria-label={t('放大', 'Zoom in')}
+            title={t('放大', 'Zoom in')}
+            onClick={() => zoom(0.5)}
+            disabled={span <= 1}
+          >
+            <ZoomIn />
+          </button>
+          <button
+            aria-label={t('适应窗口', 'Fit trace')}
+            title={t('适应窗口', 'Fit trace')}
+            onClick={() => zoom(Infinity)}
+          >
+            <ChevronsLeftRight />
+          </button>
+          <button
+            aria-label={t('切换全屏波形', 'Toggle full waveforms')}
+            title={t('切换全屏波形', 'Toggle full waveforms')}
+            onClick={expand}
+          >
+            {expanded ? <Minimize2 /> : <Maximize2 />}
+          </button>
+        </div>
+      </div>
+      <div className="scroll-lanes">
+        <div className="lanes">
+          <div className="channels">
+            <div className="axis-name">
+              <span>{t('信号', 'Signal')}</span>
+              <label className="select">
+                <select
+                  aria-label={t('显示进制', 'Radix')}
+                  value={radix}
+                  onChange={(e) => setRadix(e.target.value as Radix)}
+                >
+                  {formats.map((v) => (
+                    <option key={v} value={v}>
+                      {v.toUpperCase()}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown />
+              </label>
+            </div>
+            {rows.map((s, i) => {
+              const color = colors[i % colors.length]
+              const value = formatValue(valueAt(s, now), radix)
+              const duplicate = rows.some((other) => other !== s && other.name === s.name)
+              return (
+                <div className="channel" key={s.id} title={s.path + ' = ' + value}>
+                  {s.width === 1 ? <SquareActivity color={color} /> : <Binary color={color} />}
+                  <span>
+                    {duplicate ? s.path : s.name}
+                    {s.width > 1 && <small> [{s.width - 1}:0]</small>}
+                  </span>
+                  <code style={{ color }}>{value}</code>
+                  <button
+                    onClick={() => remove(s.id)}
+                    title={t('移除', 'Remove')}
+                    aria-label={t('移除 ', 'Remove ') + s.path}
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+          <div
+            className="plot"
+            ref={plot}
+            onPointerDown={(e) => {
+              if (e.button !== 0) return
+              const n = timeAt(e.clientX)
+              setHover(undefined)
+              if (e.shiftKey) {
+                setMark(n === mark ? undefined : n)
+                return
+              }
+              e.currentTarget.setPointerCapture(e.pointerId)
+              seek(n)
+            }}
+            onPointerMove={(e) => {
+              const n = timeAt(e.clientX)
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) seek(n)
+              else if (e.pointerType === 'mouse') setHover(n)
+            }}
+            onPointerLeave={() => setHover(undefined)}
+            onDoubleClick={(e) => {
+              if (!e.shiftKey) zoom(0.5)
+            }}
+            onContextMenu={(e) => {
+              e.preventDefault()
+              setMark(undefined)
+            }}
+          >
+            <div className="ruler" />
+            {ticks.map((v) => (
+              <div className="gridline" key={v} style={{ left: at(v) }}>
+                {Math.abs(now - v) > (span * 65) / width && (
+                  <span
+                    style={{
+                      transform:
+                        v > start + span * 0.94
+                          ? 'translateX(-100%)'
+                          : v < start + span * 0.06
+                            ? 'none'
+                            : 'translateX(-50%)',
+                    }}
+                  >
+                    {format(v)}
+                  </span>
+                )}
+              </div>
+            ))}
+            {rows.map((s, i) => (
+              <div className="lane" key={s.id}>
+                <Lane s={s} start={start} span={span} color={colors[i % colors.length]} radix={radix} />
+              </div>
+            ))}
+            {mark !== undefined && <div className="marker" style={{ left: at(mark) }} />}
+            {hover !== undefined &&
+              hover >= start &&
+              hover <= start + span &&
+              Math.abs(hover - now) > (span * 75) / width && (
+                <div className="cursor hover" style={{ left: at(hover) }}>
+                  <span>{format(hover)}</span>
+                </div>
+              )}
+            <div className="cursor" style={{ left: at(now) }}>
+              <span
+                style={{
+                  left:
+                    clamp(((now - start) / span) * width, 42, width - 42) -
+                    ((now - start) / span) * width,
+                }}
+              >
+                {format(now)}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      {span < end && (
+        <input
+          className="pan"
+          aria-label={t('移动视窗', 'Pan')}
+          type="range"
+          min={0}
+          max={end - span}
+          value={start}
+          onChange={(e) => {
+            const n = +e.target.value
+            setView({ start: n, span })
+            seek(n + now - start)
+          }}
+        />
+      )}
+      <div className="wave-foot">
+        <span>
+          {rows.length} / {trace.signals.length} {t('个信号', 'signals')}
+        </span>
+        <span>
+          {t('时间精度', 'Timescale')} {trace.timescale}
+        </span>
+        {mark !== undefined ? (
+          <button className="measure" onClick={() => setMark(undefined)}>
+            Δ {format(Math.abs(now - mark))}
+            <X size={14} />
+          </button>
+        ) : (
+          <span className="hint">
+            {t('拖动定位 · Shift + 单击测量时间差', 'Drag to seek · Shift + click to measure Δt')}
+          </span>
+        )}
+      </div>
+    </section>
+  )
+}
