@@ -50,6 +50,7 @@ export type Modal = 'guide' | 'examples' | 'signals' | Part
 const icons = { led: Lightbulb, digits: PanelTop, sw: ToggleRight, key: MousePointerClick }
 
 export function Workspace({
+  captures,
   compact = false,
   sessionKey,
   live,
@@ -59,11 +60,15 @@ export function Workspace({
   active = true,
   onCursor,
   extra,
+  side,
+  stream,
+  pinpoint,
   file,
   t,
   modal,
   dialog,
 }: {
+  captures?: Loaded[]
   active?: boolean
   compact?: boolean
   sessionKey?: string
@@ -72,6 +77,9 @@ export function Workspace({
   initialTime?: number
   seekTo?: { time: number }
   onCursor?: (n: number) => void
+  side?: (n: number, seek: (n: number) => void) => import('react').ReactNode
+  stream?: import('./stream/index.ts').StreamReport
+  pinpoint?: { id: string }
   extra?: (n: number) => import('react').ReactNode
   file: Loaded
   t: T
@@ -119,6 +127,10 @@ export function Workspace({
       /* Storage disabled */
     }
   }, [prefKey, visible, mapping, mode])
+  useEffect(() => {
+    if (!pinpoint || !byId.has(pinpoint.id)) return
+    setVisible((list) => [pinpoint.id, ...list.filter((id) => id !== pinpoint.id)].slice(0, 32))
+  }, [pinpoint, byId])
   const [expanded, setExpanded] = useState<'device' | 'waves'>()
   const [now, setNow] = useState(Math.min(end, initialTime ?? (demo ? Math.floor(end / 2) : 0)))
   const [playing, setPlaying] = useState(false)
@@ -208,11 +220,13 @@ export function Workspace({
     )
   const toggle = () => setExpanded(expanded ? undefined : 'device')
   const edit = parts.find((p) => p === modal)
-  const rows = visible.map((id) => byId.get(id)!)
+  const rows = useMemo(() => visible.map((id) => byId.get(id)!), [visible, byId])
   return (
     <>
       <div className="top">
-        {vga ? (
+        {side ? (
+          side(now, seek)
+        ) : vga ? (
           <VgaView
             t={t}
             signals={signals}
@@ -335,6 +349,9 @@ export function Workspace({
         )}
       </div>
       <Waves
+        captures={captures}
+        stream={stream}
+        pinpoint={pinpoint}
         compact={compact}
         sessionKey={sessionKey}
         {...{ trace, t, now, running, onToggle, loop, setLoop, speed, setSpeed, seek, step, rows }}

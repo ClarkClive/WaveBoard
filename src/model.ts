@@ -58,8 +58,10 @@ export function mapPins(signals: Signal[]): Mapping {
 }
 export function initialSignals(signals: Signal[], demo?: Demo) {
   const names = new Set(signals.map((s) => signalName(s).toLowerCase()))
-  const order =
-    names.has('sclk') && names.has('mosi')
+  const stream = names.has('s_valid') && names.has('m_data') && names.has('m_ready')
+  const order = stream
+    ? ['clk', 's_data', 's_valid', 's_ready', 'm_data', 'm_valid', 'm_ready', 'm_last', 's_last', 'rst']
+    : names.has('sclk') && names.has('mosi')
       ? ['cs_n', 'sclk', 'mosi', 'miso', 'led', 'sw']
       : names.has('sda') && names.has('scl')
         ? ['scl', 'sda', 'drive_low', 'nack', 'led', 'sw']
@@ -81,7 +83,7 @@ export function initialSignals(signals: Signal[], demo?: Demo) {
     if (seen.has(s.changes)) continue
     seen.add(s.changes)
     list.push(s)
-    if (list.length === 6) break
+    if (list.length === (stream ? 10 : 6)) break
   }
   return list.map((s) => s.id)
 }

@@ -1,10 +1,23 @@
 # WaveBoard 版本记录
 
+## 4.0.0
+
+### FPGA 调试工作台
+
+- 从根地址直接进入工程。首次打开运行两级 AXI4-Stream 流水线，再次访问时优先恢复本地工程。[工程库](https://clarkclive.github.io/WaveBoard/?view=library)按用途组织 13 个模板、已有工程和排错挑战。
+- 编辑器、监视列表、事务表、游标和波形联动。支持信号探针、可调整分隔条、键盘操作和本地布局记忆。
+- [波形](docs/waveforms.md)新增活动概览和历史仿真区间对比，按信号匹配情况标注差异，支持直接跳转。
+- [事务](docs/stream.md)分析沿前握手、保持条件、包尾、顺序和延迟。内置实验可注入真实的寄存器覆盖故障，定位到源码并重新仿真。
+- [时序断言](docs/properties.md)支持触发、稳定性、响应窗口、覆盖计数、复位屏蔽和未知状态。规则与结果可以导出。
+- [失败缩减](docs/reducer.md)通过独立仿真删除输入，检查首次失败的时间和数值。缩减后的工程和试验记录可以下载。
+- [路径](docs/paths.md)通过 Yosys 通用逻辑门图追踪组合层数和扇出，支持源码跳转和 JSON 导出。
+- [命令行](docs/cli.md)新增 `stream`、`properties`、`paths` 和 `reduce`。持续集成在发布前运行四个命令。
+
 ## 3.0.0
 
 ### 可以分享的实验
 
-- [海湾](https://clarkclive.github.io/WaveBoard/)里可以开灯、切换昼夜、选择帧。选中像素后，工作台会带着输入重新仿真并定位到对应时刻。主页预览由脚本从 Icarus 波形提取。
+- [海湾](https://clarkclive.github.io/WaveBoard/?view=explore)里可以开灯、切换昼夜、选择帧。选中像素后，工作台会带着输入重新仿真并定位到对应时刻。主页预览由脚本从 Icarus 波形提取。
 - [Pulse](docs/pulse.md) 把十六步乐谱写入 ROM。六轨乐器根据仿真输出发声，可以导出 WAV，也可以只分享乐谱和速度。
 - [六道排错挑战](docs/challenges.md)提供出错的 RTL、固定测试台、逐级提示和首次差异定位。通关进度保存在本机。
 

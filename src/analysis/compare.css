@@ -1,0 +1,72 @@
+.wb-waves .wave-compare {
+  background: #131d2a;
+  border-bottom: 1px solid #283545;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 16px;
+  flex-wrap: wrap;
+  flex: none;
+  color: #99afc7;
+  font-size: 12px;
+}
+.wave-compare label {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: #d1e2f7;
+  font-weight: 600;
+  margin-right: 10px;
+}
+.wave-compare select {
+  background: #101824;
+  color: #cbd8eb;
+  padding: 4px 6px;
+  border: 1px solid #33445b;
+  max-width: min(205px, 49vw);
+  border-radius: 4px;
+  font: 12px var(--mono);
+}
+.wave-compare b {
+  color: #65e6ca;
+  margin: 0 8px;
+}
+.wave-compare b.diff {
+  color: #ff96a4;
+}
+.wave-compare button {
+  background: #1d2838;
+  border: 1px solid #304057;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  height: 25px;
+  width: 27px;
+  padding: 0;
+}
+.wave-compare button svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+.wave-compare code {
+  margin: 0 4px 0 auto;
+  color: #c9d8eb;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  font: 12px var(--mono);
+}
+.wb-waves .channel:has(.wb-signal[data-diff]) {
+  box-shadow: inset 3px 0 #ff8495;
+}
+@container wb-waves (max-width:740px) {
+  .wave-compare code {
+    flex-basis: 100%;
+    padding-top: 4px;
+  }
+  .wb-waves .wave-compare {
+    padding: 7px 8px;
+    font-size: 11px;
+  }
+}

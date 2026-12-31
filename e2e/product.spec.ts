@@ -15,7 +15,7 @@ async function change(page: Page, text: string) {
 }
 
 test('pick a real pixel, share just its coordinates, and trace it in Icarus', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?view=explore')
   const bay = page.getByTestId('bay')
   await expect(bay).toBeVisible()
   const sample = async () =>
@@ -41,7 +41,7 @@ test('pick a real pixel, share just its coordinates, and trace it in Icarus', as
 
 test('catalog filters, language, new projects and navigation fit narrow screens', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
-  await page.goto('/')
+  await page.goto('/?view=library')
   await page.getByRole('button', { name: 'English', exact: true }).click()
   await page.keyboard.press('Control+k')
   await expect(page.locator('#find-lab')).toBeFocused()

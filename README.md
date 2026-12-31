@@ -1,35 +1,54 @@
 <p align="center"><img src="public/waveboard.svg" width="56" alt="" /></p>
 <h1 align="center">WaveBoard</h1>
-<p align="center">在浏览器里写 Verilog，点亮一座灯塔，编一段节奏，或找出一个漏测的进位。</p>
+<p align="center">FPGA 调试工作台 · 在浏览器里运行 Verilog，从一笔错误传输追到触发它的那一拍。</p>
 <p align="center">
-  <a href="https://clarkclive.github.io/WaveBoard/"><strong>在线体验</strong></a> ·
-  <a href="https://clarkclive.github.io/WaveBoard/?view=studio">直接进入工作台</a> ·
+  <a href="https://clarkclive.github.io/WaveBoard/"><strong>进入工作台</strong></a> ·
+  <a href="https://clarkclive.github.io/WaveBoard/?lab=stream">打开流水线示例</a> ·
   <a href="docs/labs.md">实验手册</a> ·
   <a href="https://clarkclive.github.io/WaveBoard/WaveBoard-Studio.zip">下载离线版</a> ·
   <a href="docs/README.en.md">English</a>
 </p>
 <p align="center"><a href="https://github.com/ClarkClive/WaveBoard/actions/workflows/pages.yml"><img alt="测试与部署" src="https://github.com/ClarkClive/WaveBoard/actions/workflows/pages.yml/badge.svg"></a></p>
 
-[![探索页上的灯塔实验与精选电路](docs/explore.png)](https://clarkclive.github.io/WaveBoard/)
+[![WaveBoard 工作台。左侧监视端口，中间编辑 RTL，右侧检查传输，底部是同一份仿真的波形](docs/studio.png)](https://clarkclive.github.io/WaveBoard/?lab=stream)
 
-WaveBoard 是一套开源 FPGA 实验工作台。浏览器在本机运行 Icarus Verilog 和 Yosys，提供多文件编辑、激励、仿真、协议分析、逻辑综合与组合电路等价验证。无需登录。工程、快照和通关进度保存在当前浏览器中。
+WaveBoard 在本机用 WebAssembly 运行 **Icarus Verilog** 和 **Yosys**。从多文件编辑、仿真到波形分析、逻辑综合与等价验证，都可以在同一个工程中完成。无需注册。工程和快照保存在当前浏览器，运行历史只保留在当前会话。
 
-## 从一个像素开始
+## 进了 24 笔，出了 24 笔。为什么数据还是错了？
 
-[打开海湾](https://clarkclive.github.io/WaveBoard/)，切换 **KEY0**，再点一下光束中的像素。点击 **进入电路**。工作台会把开关状态写入测试平台，重新仿真，并把波形游标放到这个像素对应的时钟沿。
+[打开 AXI4-Stream 两级流水线](https://clarkclive.github.io/WaveBoard/?lab=stream)，等仿真显示 **6/6**，点击右侧监视器底部的 **注入故障**。工作台会改动 `axis_pipe.v` 的一处写使能，重新编译并仿真。这时仍有 24 次输出握手、4 个包尾，但检查变成了 **5/6**。
 
-探索页的 12 帧预览来自 4 组输入的真实仿真。构建检查会重新采集每组的 3 帧画面，逐像素比对 RGB 与波形，还会检查同步和 LED 读数。[生成脚本](scripts/capture.ts) · [Verilog 源码](src/labs/video.ts)
+| 时间 | 在哪里看 | 发生了什么 |
+| --- | --- | --- |
+| 45 ns | 事务 → 02 | 入口接收 `0xA102`。序号从 0 开始。 |
+| 65 ns | 波形 → 选择故障前的运行 → 首个差异 | 下游尚未就绪。错误版提前用 `0xA103` 覆盖了出口寄存器。 |
+| 75 ns | 时序断言 → M · DATA | 按 74 ns 的沿前采样值判定，阻塞期间的数据已经改变。 |
+| 95 ns | 事务 → 异常 | 下游恢复接收。错误数据完成握手，和入口记录不一致。 |
 
-## 选一个感兴趣的实验
+[![两次 Icarus 仿真的区间对比。输出数据有四段偏差，握手信号则保持一致](docs/compare.png)](docs/stream.md)
 
-| 想试什么 | 动手做 |
+切到 **缩减**，点 **开始缩减**。本例经过五次 Icarus 仿真，能把 11 个阻塞周期缩到 **1 个**。只保留 65 ns 的反压，仍会在 75 ns 检出相同的保持错误。删除这一项后错误消失。可导出带试验记录的工程 ZIP，或打开独立副本。回到原工程的设计页，恢复门控并再次仿真。
+
+[![缩减器的五次试验与单项删除验证](docs/reduction.png)](docs/reducer.md)
+
+逐项删除检验给出 `1-minimal` 保证，其他组合可能更小。若运行超时、结果不确定或预算耗尽，报告会标明状态。[读懂握手时序](docs/stream.md) · [断言语法](docs/properties.md) · [缩减策略](docs/reducer.md)
+
+## 调试自己的设计
+
+用 **Ctrl / ⌘ + K** 查找文件、操作或实验，**Ctrl / ⌘ + Enter** 运行仿真。按住 **Alt** 点击源码中的信号名，或将光标放在名字上按 **Alt + Enter**。同名信号会列出完整层级，选定后可以加入监视列表。拖动分隔条调整面板，聚焦分隔条后也可以使用方向键调整、Home 复原。
+
+| 分析工具 | 使用方法 |
 | --- | --- |
-| [Pulse 音序器](https://clarkclive.github.io/WaveBoard/?lab=pulse) | 点亮底鼓第二格，写入 ROM。听一听节拍，再去 65 ns 核对 LED。可以导出 WAV 或分享乐谱。[教程](docs/pulse.md) |
-| [迷你 CPU](https://clarkclive.github.io/WaveBoard/?lab=cpu&focus=feature) | 看一段 7 字节程序怎样经过 43 条指令算出 55。改写汇编，回放寄存器变化。[教程](docs/labs.md#lab05) |
-| [失踪的进位](https://clarkclive.github.io/WaveBoard/?challenge=carry) | 从 60 ns 的第一个错误出发，修改位宽，重新判题。还有时序、流水线和有符号数等[六道挑战](docs/challenges.md)。 |
-| [饱和加法器](https://clarkclive.github.io/WaveBoard/?lab=equiv&focus=feature) | 四个采样点都通过了。能找到一个让电路算错的输入吗？[验证流程](docs/formal.md) |
+| [事务](https://clarkclive.github.io/WaveBoard/?lab=stream&tool=stream) | 从 VCD 还原单时钟、顺序传输的 ready/valid 数据流，检查 DATA 和 LAST，追踪阻塞、延迟、在途数量和包尾。[查看界面](docs/stream.png) |
+| [波形对比](docs/waveforms.md) | 在活动概览中框选区间，搜索边沿、数值与 X/Z，测量周期。对比两次运行的可见信号，跳到首个或下一处差异。 |
+| [时序断言](https://clarkclive.github.io/WaveBoard/?lab=stream&tool=properties) | 选择沿前或沿后采样，检查稳定性、延迟窗口和覆盖情况。保留未触发、未决、未知和复位中止信息。[查看界面](docs/temporal.png) |
+| [逻辑路径](https://clarkclive.github.io/WaveBoard/?lab=pwm&tool=paths) | 运行 Yosys，检查通用逻辑门层数和高扇出节点，沿路径回到源码。[分析方法](docs/paths.md) |
+| 验证与协议 | 断言、最多 64 组独立输入、组合电路等价性、UART、SPI 和七位地址 I²C 解码。按帧跳到波形或导出 CSV。 |
+| 综合与硬件 | 查看分层网表，检查 QSF 或 CSV 引脚分配，导出 Quartus 工程与可选 SDC。 |
 
-[![六轨音序器，触发来自实际仿真，音色由浏览器合成](docs/pulse.png)](https://clarkclive.github.io/WaveBoard/?lab=pulse)
+[![Yosys 通用逻辑路径及源文件位置](docs/paths.png)](docs/paths.md)
+
+**保存与复查**　[命名快照](docs/revisions.md)支持逐行比较，恢复时创建独立副本。多标签页写入时会检查版本冲突。[复现包](docs/review.md)可包含源码、波形、日志、断言结果、可打印报告和校验清单。分享前请检查所有文件。
 
 ## 四项检查全过，仍有一个边界错误
 
@@ -38,28 +57,17 @@ WaveBoard 是一套开源 FPGA 实验工作台。浏览器在本机运行 Icarus
 3. 点击 **复现反例**。Icarus 重新运行，10 ns 处的波形检查失败，结果变成 **3/4**。
 4. 在 `sat_add.v` 中把 `sum > 9'd256` 改成 `sum >= 9'd256`，重新仿真并再次验证。在这里的二值组合逻辑模型下，两个电路对全部 4096 种输入均等价。
 
-[![SAT 反例与仿真检查并排显示](docs/formal.png)](docs/formal.md)
-
 等价性结论针对 Yosys 展开的无延时组合网表。遇到时序单元、不支持的逻辑、端口不匹配或超时，工作台会报告无法判定。排错题的通过状态仅代表给定测试覆盖的行为。
 
-## 自己写一个工程
+## 13 个工程模板和 6 道排错题
 
-[![设计工作台里的代码、虚拟开发板与波形](docs/studio.png)](https://clarkclive.github.io/WaveBoard/?lab=orbit)
+[工程库](https://clarkclive.github.io/WaveBoard/?view=library)按用途和难度筛选。每个模板链接都会生成可编辑副本，刷新会恢复该副本。直接进入[工作台](https://clarkclive.github.io/WaveBoard/)会尝试恢复上次使用的工程。
 
-按 **Ctrl / ⌘ + K** 搜索文件、操作或实验。使用 **Ctrl / ⌘ + Enter** 运行仿真。
-
-| 工作区 | 可以完成的事 |
-| --- | --- |
-| 设计 | 导入 HDL、创建多文件工程、生成测试平台、跳转编译诊断。拨动开关或按键，按游标时间写入输入事件。 |
-| 波形 | 浏览层级、逐通道设置进制、搜索边沿和 X/Z、添加书签、测量周期、映射引脚、查看 VGA。 |
-| 验证 | 定点值和区间断言、首次差异定位、最多 64 组独立输入、失败复现、组合逻辑等价验证。 |
-| 协议 | 解码 UART、SPI 和七位地址 I²C，筛选帧，点击记录跳到波形，导出 CSV。 |
-| 综合 | 浏览 Yosys 分层网表，查看单元、连接和源代码位置，下载 JSON。[查看原理图](docs/synthesis.png) |
-| 硬件 | 导入字面 QSF 引脚位置或 CSV，检查重复分配，导出包含设计、QPF、QSF 和可选 SDC 的 Quartus 工程。 |
-
-**保存与复查**　[命名快照](docs/revisions.md)支持逐行比较，恢复时创建独立副本。多标签页写入同一个工程时会检查版本冲突。通过[复现包](docs/review.md)导出源码、波形、日志、断言结果、可打印报告和校验清单。接收者可以核对记录并独立重跑。分享前请检查归档中的全部文件。
-
-**更多实验**　[环形计数器](https://clarkclive.github.io/WaveBoard/?lab=orbit) · [PWM](https://clarkclive.github.io/WaveBoard/?lab=pwm) · [ALU](https://clarkclive.github.io/WaveBoard/?lab=alu) · [路口状态机](https://clarkclive.github.io/WaveBoard/?lab=fsm) · [FIFO](https://clarkclive.github.io/WaveBoard/?lab=fifo) · [UART](https://clarkclive.github.io/WaveBoard/?lab=uart) · [SPI](https://clarkclive.github.io/WaveBoard/?lab=spi) · [I²C](https://clarkclive.github.io/WaveBoard/?lab=i2c) · [VGA](https://clarkclive.github.io/WaveBoard/?lab=video)
+- **数据通路**　[AXI4-Stream](https://clarkclive.github.io/WaveBoard/?lab=stream) · [FIFO](https://clarkclive.github.io/WaveBoard/?lab=fifo) · [饱和加法器](https://clarkclive.github.io/WaveBoard/?lab=equiv&focus=feature)
+- **通信接口**　[UART](https://clarkclive.github.io/WaveBoard/?lab=uart) · [SPI](https://clarkclive.github.io/WaveBoard/?lab=spi) · [I²C](https://clarkclive.github.io/WaveBoard/?lab=i2c)
+- **计算与控制**　[微型 CPU](https://clarkclive.github.io/WaveBoard/?lab=cpu&focus=feature) · [ALU](https://clarkclive.github.io/WaveBoard/?lab=alu) · [PWM](https://clarkclive.github.io/WaveBoard/?lab=pwm) · [路口状态机](https://clarkclive.github.io/WaveBoard/?lab=fsm) · [环形计数器](https://clarkclive.github.io/WaveBoard/?lab=orbit)
+- **音视频**　[VGA](https://clarkclive.github.io/WaveBoard/?lab=video) · [Pulse 音序器](https://clarkclive.github.io/WaveBoard/?lab=pulse) · [从屏幕像素反查时钟沿](https://clarkclive.github.io/WaveBoard/?view=explore)
+- **排错挑战**　[失踪的进位](https://clarkclive.github.io/WaveBoard/?challenge=carry) · [全部挑战](docs/challenges.md)
 
 ## 安装与离线使用
 
@@ -79,13 +87,16 @@ npm run dev
 ## 命令行与持续集成
 
 ```sh
-npm run wb -- list
+npm run wb -- stream stream --out .local/stream
+npm run wb -- properties fifo --out .local/properties
+npm run wb -- paths pwm --out .local/paths
+npm run wb -- reduce stream --fault --out .local/reduced
 npm run wb -- run --all --synth
 npm run wb -- export uart --out .local/labs
 npm run wb -- run .local/labs/uart.zip --synth --out .local/reports
 ```
 
-`run` 可读取浏览器导出的工程。仿真、断言、测试向量或综合失败会返回非零退出码。另有两个适合独立核对的命令。
+[CLI 手册](docs/cli.md)列出各命令的 JSON 报告、退出码和适用范围。`run` 可读取浏览器导出的工程。仿真、断言、测试向量或综合失败会返回非零退出码。另有两个适合独立核对的命令。
 
 ```sh
 npm run wb -- prove equiv sat_ref sat_add --out .local/proof
@@ -94,12 +105,12 @@ npm run wb -- replay review.zip --out .local/replay
 
 第一条命令使用故意带缺陷的示例，预期得到 `different` 和退出码 1。第二条读取你导出的复现包。请先审阅收到的工程。包内哈希只检查文件一致性，无法验证发送者身份。
 
-[GitHub Actions](.github/workflows/pages.yml)会运行单元与集成测试、重新采集首页画面、仿真并综合十二个实验、构建离线包，然后进行浏览器测试。详见[开发说明](docs/workflow.md)、[参与贡献](CONTRIBUTING.md)与[版本记录](CHANGELOG.md)。
+[GitHub Actions](.github/workflows/pages.yml)会运行单元与集成测试、逐像素检查 VGA 预览、仿真并综合 13 个实验、复核分析命令、构建离线包，然后进行浏览器测试。详见[开发说明](docs/workflow.md)、[参与贡献](CONTRIBUTING.md)与[版本记录](CHANGELOG.md)。
 
 ## 适用范围
 
 工程上限为 64 个源码及数据文件、合计 2 MiB，单份 VCD 上限为 32 MiB。大型作业仍可能耗尽内存。仿真使用 Icarus `-g2012`，SystemVerilog 语法支持取决于工具。自动生成测试平台和引脚识别适合位宽明确的 ANSI 端口。
 
-Yosys 显示通用 RTL 单元。具体 FPGA 的资源、布局布线、时序与烧录需要厂商工具。上板前请按实际原理图核对型号、引脚、电气标准、时钟与复位。
+事务分析只覆盖约定的 AXI4-Stream 信号子集。时序断言使用 WaveBoard 自有的有限语法。逻辑路径统计通用门层数，不能据此计算延迟或最高频率。具体 FPGA 的资源、布局布线、时序与烧录需要厂商工具。上板前请按实际原理图核对型号、引脚、电气标准、时钟与复位。
 
 WaveBoard 原创代码采用 [MIT](LICENSE)。打包的工具链和其他组件保留各自的[许可证与对应源码](docs/third-party.md)。

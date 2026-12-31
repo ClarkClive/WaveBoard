@@ -1,14 +1,14 @@
 # 在 WaveBoard 里运行自己的工程
 
-[工作台](https://clarkclive.github.io/WaveBoard/) · [实验手册](labs.md) · [返回首页](../README.md)
+[工作台](https://clarkclive.github.io/WaveBoard/) · [工程库](https://clarkclive.github.io/WaveBoard/?view=library) · [实验手册](labs.md) · [返回首页](../README.md)
 
-从探索页点击「打开工作台」或「继续设计」。工作台中，按 **Ctrl / ⌘ + K** 可搜索文件、实验和操作。点击左上角 WaveBoard 返回探索页。多窗口修改同一工程时，如果另一窗口先保存，当前窗口会提示另存副本。保留冲突副本后再离开页面。
+首页直接进入工作台。首次使用会自动运行 [AXI4-Stream 流水线](https://clarkclive.github.io/WaveBoard/?lab=stream)，再次访问会打开上次的工程。点击左上角 WaveBoard 查看[我的工程](https://clarkclive.github.io/WaveBoard/?view=projects)。按 **Ctrl / ⌘ + K** 可搜索文件、实验和操作。多窗口修改同一工程时，如果另一窗口先保存，当前窗口会提示另存副本。保留冲突副本后再离开页面。
 
 [版本快照](revisions.md) · [排错挑战](challenges.md) · [音乐工作站](pulse.md) · [组合逻辑等价验证](formal.md) · [复现与报告](review.md)
 
 ## 导入与编译
 
-1. 进入「实验库」，选「导入 ZIP 或 HDL」。整包导入保留子目录。多选源码只使用文件名，适合单层目录。
+1. 点击工作台顶部的工程名，选「导入 ZIP 或 HDL」。整包导入保留子目录。多选源码只使用文件名，适合单层目录。
 2. 核对文件的类型。RTL 是设计，TB 是测试平台，辅助文件放头文件或初始化数据。例如 `top.v`、`tb.v` 和 `program.hex`。用项目相对路径引用数据。
 3. 打开齿轮图标对应的「工程配置」。综合顶层填写设计模块名，例如 `top`。仿真顶层填写测试平台模块名，例如 `tb`。这里填模块名，省略文件扩展名。
 4. 若只有设计文件，点击文件区的魔棒按钮，生成一个测试平台。生成器识别常见的时钟、复位命名和固定宽度端口。请检查时钟周期、复位极性以及需要添加的激励。参数位宽、接口和非 ANSI 端口建议手写测试平台。
@@ -71,6 +71,8 @@ FF,0
 
 点击失败数筛选，再点「复现」。这会把该行输入写到当前工程时间线，保留其他时刻的激励，并在重跑后跳到 10 ns。「撤销激励」可恢复原输入。把第五行改为 `21,2,2` 再运行，应该得到 5 条通过和 1 条纯采样。
 
+波形页支持[从源代码添加探针、框选活动区间和逐段对比历史运行](waveforms.md)。在当前工程内最多保留最近 6 次采集，较大的波形会更早释放。离开工程前，请先导出需要保留的 VCD 或复现包。
+
 ![定点和区间断言、波形对比与批量输入](verification.png)
 
 ### 检查规则
@@ -80,10 +82,22 @@ FF,0
 - 固定基准后，再修改代码或开关。比较要求两个波形的时间单位相同，按信号完整标识对齐，并在共同区间找出各自第一处不同。X、Z 按位比较。
 - 打开旧波形不会还原代码。历史和基准只留在当前工程会话中。外部 VCD 可用当前工程的断言核对，开发板输入只读。
 
+### 定位跨时钟周期的故障
+
+打开 [AXI4-Stream 事务页](https://clarkclive.github.io/WaveBoard/?lab=stream&tool=stream)，选第 02 笔传输，再点「注入覆盖故障」。这次仿真仍传了 24 笔数据。要查清哪一笔被覆盖，可以依次查看三个页面。
+
+| 页面 | 要找的证据 |
+| --- | --- |
+| [事务](stream.md) | 比较输入与输出。第 02 笔应为 `0xA102`，实际在 95 ns 传输了 `0xA103`。 |
+| [时序断言](properties.md) | 查看 `M · DATA` 的首个失败。出口在 65 ns 被阻塞，75 ns 上升沿之前数据已被改写。 |
+| [缩减](reducer.md) | 保留同一故障，逐步删除无关的反压周期。每次试验重新运行仿真，核对失败能否复现。 |
+
 <a id="synthesis"></a>
 ## 综合与硬件约束
 
 在「综合」中点击「运行综合」。Yosys 读取 RTL 和相关辅助文件，检查层级、展开过程、优化、收集存储器并输出 JSON。选取层级查看模块的直接单元，选中连接或单元查看属性。带有文件位置的单元可回跳源代码。一个综合后的寄存器单元可能代表多位数据。这里的统计无法预测特定器件上的逻辑元素占用和最高频率。
+
+要追踪组合逻辑深度，打开 [PWM 路径实验](https://clarkclive.github.io/WaveBoard/?lab=pwm&tool=paths)，点击「分析路径」，搜索终点 `led[0]`。沿着各级门查看输入如何影响 LED。[逻辑路径分析](paths.md)统计通用网表中的门级数，实际延迟需要看目标器件布局布线后的时序报告。
 
 在「硬件」中填写自己的器件型号。可以导入 `Signal,Location` CSV 或 QSF 文件里的字面引脚位置。导入不会执行 Tcl。按原理图逐项分配引脚，并单独选择硬件输入时钟和周期。50 MHz 的周期为 20 ns。板上时钟周期与测试平台的 `always #5` 可以不同。
 
@@ -98,7 +112,7 @@ npm run wb -- export --all --out .local/labs
 npm run wb -- run .local/labs/alu.zip --out .local/results --synth
 ```
 
-CLI 的 `run` 使用与网页相同的 Icarus、VCD 解析器、断言和可选向量测试。有 `--synth` 时运行 Yosys。工程上限为 64 个文件、源码和数据 2 MiB、压缩包 4 MiB、2048 条激励和 256 条检查。VCD 还受 10,000 个声明、单信号 4096 位、100 万次值更新等限制。输出限制在仿真完成后检查，无法约束运行时的内存峰值。
+[命令行工具](cli.md)的 `run` 使用与网页相同的 Icarus、VCD 解析器、断言和可选向量测试。有 `--synth` 时运行 Yosys。工程上限为 64 个文件、源码和数据 2 MiB、压缩包 4 MiB、2048 条激励和 256 条检查。VCD 还受 10,000 个声明、单信号 4096 位、100 万次值更新等限制。输出限制在仿真完成后检查，无法约束运行时的内存峰值。
 
 ## 参与开发
 
@@ -107,9 +121,10 @@ CLI 的 `run` 使用与网页相同的 Icarus、VCD 解析器、断言和可选�
 | [src/studio](../src/studio) | 工程管理、编辑器、生成器、时间线、检查与批量测试 |
 | [src/simulator](../src/simulator) | Icarus WebAssembly 驱动、超时和诊断 |
 | [src/analysis](../src/analysis) 与 [vcd.ts](../src/vcd.ts) | VCD 数字事件、信号检索和测量 |
-| [src/labs](../src/labs) 与 [src/cpu](../src/cpu) | 十二个示例、两遍汇编、反汇编与执行回放 |
+| [src/labs](../src/labs) 与 [src/cpu](../src/cpu) | 十三个示例的目录、两遍汇编、反汇编与执行回放 |
+| [src/stream](../src/stream)、[src/properties](../src/properties) 与 [src/reducer](../src/reducer) | 事务分析、时序断言和失败输入缩减 |
 | [src/protocols](../src/protocols) | 三种总线解码器和导出器 |
-| [src/synthesis](../src/synthesis) 与 [src/hardware](../src/hardware) | Yosys、ELK 布图、QSF 与 SDC |
+| [src/synthesis](../src/synthesis)、[src/paths](../src/paths) 与 [src/hardware](../src/hardware) | Yosys、ELK 布图、逻辑路径分析、QSF 与 SDC |
 | [scripts](../scripts) | 命令行、离线发行包、来源和许可声明 |
 
 开发环境使用 Node.js 24。先执行 `npm ci`。浏览器测试默认使用 Playwright Chromium，也可以设置环境变量 `PW_CHANNEL=chrome` 使用现有 Chrome。

@@ -1,4 +1,9 @@
-import { useLayoutEffect, useEffect, useRef, useState, memo } from 'react'
+import { Compare, type Capture } from './analysis/Compare.tsx'
+import { overlayOf, type Interval } from './analysis/intervals.ts'
+import { Overview } from './analysis/Overview.tsx'
+import { Band } from './studio/Band.tsx'
+import type { StreamReport } from './stream/index.ts'
+import { useLayoutEffect, useEffect, useRef, useMemo, useState, memo } from 'react'
 import {
   Activity,
   Binary,
@@ -34,6 +39,20 @@ import { Inspector } from './analysis/Inspector.tsx'
 import { formats, readSettings, writeSettings } from './analysis/preferences.ts'
 import './analysis/waves.css'
 
+const tint = (s: Signal, i: number) =>
+  (
+    ({
+      clk: '#62d8bd',
+      s_valid: '#69aaff',
+      s_ready: '#6db9ed',
+      s_data: '#89aeff',
+      s_last: '#d0abfa',
+      m_data: '#57d6b2',
+      m_valid: '#52cdb6',
+      m_ready: '#f4b973',
+      m_last: '#b6a0fa',
+    }) as Record<string, string>
+  )[s.name] ?? colors[i % colors.length]
 const colors = ['#5ae3b2', '#ac9afc', '#65baff', '#ffbd68', '#ec89bd', '#7ad6e4', '#bdde6c']
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(n, min))
 
@@ -113,12 +132,14 @@ function paint(
 }
 
 const Lane = memo(function Lane({
+  ranges,
   s,
   start,
   span,
   radix,
   color,
 }: {
+  ranges?: Interval[]
   s: Signal
   start: number
   span: number
@@ -137,15 +158,29 @@ const Lane = memo(function Lane({
       el.height = h * ratio
       const ctx = el.getContext('2d')!
       ctx.scale(ratio, ratio)
+      if (ranges?.length) {
+        ctx.fillStyle = '#ff52672c'
+        for (const range of ranges) {
+          if (range.start > start + span) break
+          if (range.stop <= start) continue
+          const left = clamp(((range.start - start) * w) / span, 0, w - 1)
+          const right = Math.min(w, ((range.stop - start) * w) / span)
+          ctx.fillRect(left, 0, Math.max(1, right - left), h)
+          ctx.fillStyle = '#ff8299'
+          ctx.fillRect(left, h - 2, Math.max(1, right - left), 2)
+          ctx.fillStyle = '#ff52672c'
+        }
+      }
       paint(ctx, s, start, span, w, h, color, radix)
     })
     observer.observe(el)
     return () => observer.disconnect()
-  }, [s, start, span, color, radix])
+  }, [s, start, span, color, radix, ranges])
   return <canvas ref={ref} aria-hidden="true" />
 })
 
 type Props = {
+  captures?: Capture[]
   trace: Trace
   t: T
   now: number
@@ -162,6 +197,8 @@ type Props = {
   remove: (id: string) => void
   expanded: boolean
   expand: () => void
+  stream?: StreamReport
+  pinpoint?: { id: string }
   compact?: boolean
   sessionKey?: string
 }
@@ -171,6 +208,7 @@ export default function Waves(props: Props) {
 }
 
 function WavePanel({
+  captures,
   t,
   trace,
   now,
@@ -188,8 +226,36 @@ function WavePanel({
   expanded,
   expand,
   compact,
+  pinpoint,
+  stream,
   sessionKey,
 }: Props) {
+  const scroller = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (pinpoint) scroller.current?.scrollTo(0, 0)
+  }, [pinpoint])
+  const count = rows.length + (stream ? 1 : 0)
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (!el || !count || expanded || !compact) return
+    const observer = new ResizeObserver(() => {
+      if (innerWidth <= 840) el.style.removeProperty('--row')
+      else
+        el.style.setProperty('--row', clamp(Math.floor((el.clientHeight - 26) / count), 22, 35) + 'px')
+    })
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      el.style.removeProperty('--row')
+    }
+  }, [count, compact, expanded])
+  const fullView = !!captures && (!compact || expanded)
+  const [reference, choose] = useState(0)
+  const baseline = fullView ? captures?.find((c) => c.serial === reference)?.trace : undefined
+  const comparison = useMemo(
+    () => (baseline ? overlayOf(baseline, trace, rows) : undefined),
+    [baseline, trace, rows],
+  )
   const { end } = trace
   const { format, unit, mult } = scaleInfo(trace.timescale)
   const [settings, setSettings] = useState(() => readSettings(sessionKey, trace))
@@ -373,6 +439,14 @@ function WavePanel({
           </button>
         </div>
       </div>
+      {fullView && !!captures?.length && (
+        <Compare
+          captures={captures}
+          current={reference}
+          result={comparison}
+          {...{ choose, now, rows, seek, t, format }}
+        />
+      )}
       {selected && (
         <Inspector
           key={selected.id}
@@ -394,7 +468,7 @@ function WavePanel({
           }}
         />
       )}
-      <div className="scroll-lanes">
+      <div className="scroll-lanes" ref={scroller}>
         <div className="lanes">
           <div className="channels">
             <div className="axis-name">
@@ -414,8 +488,20 @@ function WavePanel({
                 <ChevronDown />
               </label>
             </div>
+            {stream && (
+              <div
+                className="d-annotation-title"
+                title={t(
+                  '序号表示传输，Ⅱ 表示阻塞，! 表示异常。选择周期跳到沿前取样时刻。',
+                  'Transfer index, Ⅱ stall, ! issue. Select a cycle to seek its setup sample.',
+                )}
+              >
+                <span>M_AXIS</span>
+                <code>{t('传输', 'Beat')}</code>
+              </div>
+            )}
             {rows.map((s, i) => {
-              const color = colors[i % colors.length]
+              const color = tint(s, i)
               const override = overrides.get(s.id)
               const value = formatValue(valueAt(s, now), override ?? radix)
               const duplicate = rows.some((other) => other !== s && other.name === s.name)
@@ -427,6 +513,7 @@ function WavePanel({
                 >
                   <button
                     className="wb-signal"
+                    data-diff={comparison?.matches.get(s.id)?.ranges.length || undefined}
                     type="button"
                     aria-pressed={selected === s}
                     aria-label={t('分析 ', 'Analyze ') + s.path}
@@ -501,13 +588,15 @@ function WavePanel({
                 )}
               </div>
             ))}
+            {stream && <Band report={stream} {...{ t, start, span, width, seek }} />}
             {rows.map((s, i) => (
               <div className={'lane' + (selected === s ? ' wb-selected' : '')} key={s.id}>
                 <Lane
+                  ranges={comparison?.matches.get(s.id)?.ranges}
                   s={s}
                   start={start}
                   span={span}
-                  color={colors[i % colors.length]}
+                  color={tint(s, i)}
                   radix={overrides.get(s.id) ?? radix}
                 />
               </div>
@@ -544,6 +633,9 @@ function WavePanel({
             {t('选择要分析的信号', 'Choose signals to inspect')}
           </button>
         </div>
+      )}
+      {fullView && !!end && !!rows.length && (
+        <Overview {...{ rows, end, start, span, now, seek, setView, t, format }} />
       )}
       {span < end && (
         <input

@@ -59,7 +59,7 @@ test('portable ZIP serves simulation and synthesis on loopback without an intern
     expect((await page.request.head(base + wasm.slice(4))).headers()['content-type']).toBe(
       'application/wasm',
     )
-    await page.goto(base + '?view=studio')
+    await page.goto(base + '?lab=orbit')
     await expect(page.locator('meta[name="waveboard-portable"]')).toHaveCount(1)
     await expect(page.locator('.board')).toBeVisible({ timeout: 25000 })
     await expect(page.locator('.runbar')).toContainText('6/6')

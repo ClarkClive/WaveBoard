@@ -12,29 +12,29 @@ import { type Diagnostic } from '../simulator/icarus.ts'
 import { type DesignFile } from './project.ts'
 
 const syntax = HighlightStyle.define([
-  { tag: [tags.keyword, tags.modifier, tags.controlKeyword], color: '#c299ff' },
+  { tag: [tags.keyword, tags.modifier, tags.controlKeyword], color: '#b9a2fa' },
   { tag: [tags.typeName, tags.definitionKeyword, tags.standard(tags.variableName)], color: '#64dfc3' },
   { tag: [tags.number, tags.bool, tags.atom, tags.literal], color: '#f9b77b' },
   { tag: [tags.string, tags.regexp], color: '#b3e897' },
-  { tag: tags.comment, color: '#798c9b', fontStyle: 'italic' },
+  { tag: tags.comment, color: '#8194ac', fontStyle: 'italic' },
   { tag: tags.operator, color: '#85c3ff' },
   { tag: tags.meta, color: '#79b4ff' },
   { tag: tags.definition(tags.variableName), color: '#8dcdff' },
 ])
 const theme = EditorView.theme(
   {
-    '&': { height: '100%', backgroundColor: '#11151b', color: '#d3deeb', fontSize: '13px' },
+    '&': { height: '100%', backgroundColor: '#0e131c', color: '#d3deeb', fontSize: '13px' },
     '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.72', overflow: 'auto' },
     '.cm-gutters': {
-      backgroundColor: '#11151b',
-      color: '#546478',
+      backgroundColor: '#0e131c',
+      color: '#667890',
       borderRight: '1px solid #242c36',
       minWidth: '42px',
     },
     '.cm-lineNumbers .cm-gutterElement': { padding: '0 10px 0 6px' },
     '.cm-content': { caretColor: '#70e8bc', padding: '10px 0' },
     '.cm-line': { paddingLeft: '12px' },
-    '.cm-activeLine,.cm-activeLineGutter': { backgroundColor: '#1b262d' },
+    '.cm-activeLine,.cm-activeLineGutter': { backgroundColor: '#192438' },
     '.cm-activeLineGutter': { color: '#79cdb6' },
     '.cm-cursor': { borderLeftColor: '#9ff8d7' },
     '&.cm-focused': { outline: 'none' },
@@ -83,10 +83,18 @@ function complete(ctx: CompletionContext) {
   }
 }
 export type Jump = { file: string; line: number }
-type Props = { file: DesignFile; change: (text: string) => void; diagnostics: Diagnostic[]; jump?: Jump }
-export function Code({ file, change, diagnostics, jump }: Props) {
+type Props = {
+  probe: (token: string) => void
+  file: DesignFile
+  change: (text: string) => void
+  diagnostics: Diagnostic[]
+  jump?: Jump
+}
+export function Code({ probe, file, change, diagnostics, jump }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
+  const request = useRef(probe)
+  request.current = probe
   const latest = useRef(change)
   latest.current = change
   // Each tab retains its undo stack and scroll offset while this project is open.
@@ -105,6 +113,29 @@ export function Code({ file, change, diagnostics, jump }: Props) {
           doc: file.text,
           extensions: [
             basicSetup,
+            EditorView.domEventHandlers({
+              mousedown(event, view) {
+                if (!event.altKey || event.button !== 0) return false
+                const pos = view.posAtCoords({ x: event.clientX, y: event.clientY })
+                const word = pos == null ? null : view.state.wordAt(pos)
+                if (!word) return false
+                event.preventDefault()
+                request.current(view.state.sliceDoc(word.from, word.to))
+                return true
+              },
+            }),
+            keymap.of([
+              {
+                key: 'Alt-Enter',
+                run: (view) => {
+                  const sel = view.state.selection.main
+                  const token = sel.empty ? view.state.wordAt(sel.head) : sel
+                  if (!token) return false
+                  request.current(view.state.sliceDoc(token.from, Math.min(token.to, token.from + 180)))
+                  return true
+                },
+              },
+            ]),
             indentUnit.of('  '),
             EditorState.tabSize.of(2),
             keymap.of([indentWithTab]),

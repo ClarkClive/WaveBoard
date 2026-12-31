@@ -1,14 +1,25 @@
 # WaveBoard
 
-[Explore](https://clarkclive.github.io/WaveBoard/) · [Open Studio](https://clarkclive.github.io/WaveBoard/?view=studio) · [Portable download](https://clarkclive.github.io/WaveBoard/WaveBoard-Studio.zip) · [中文](../README.md)
+[Open Studio](https://clarkclive.github.io/WaveBoard/) · [AXI4-Stream example](https://clarkclive.github.io/WaveBoard/?lab=stream) · [Project library](https://clarkclive.github.io/WaveBoard/?view=library) · [Portable download](https://clarkclive.github.io/WaveBoard/WaveBoard-Studio.zip) · [中文](../README.md)
 
-WaveBoard is a browser-based FPGA lab. Edit a multi-file Verilog design, simulate it with Icarus, change a switch at a specific time, and follow the change through the waveform and a Yosys schematic. The tools run locally in WebAssembly. Click the language icon at the top right for the English interface.
+WaveBoard is a browser-based FPGA debugging workspace. Run Icarus Verilog and Yosys locally in WebAssembly. Probe nets from the source editor, follow handshakes into a waveform and reduce a failing test to a single stall. Use the language control in the top bar to switch to English.
 
-[![Choose a lighthouse pixel to inspect its simulation time](explore-en.png)](https://clarkclive.github.io/WaveBoard/)
+[![RTL, signal watches, live transfer monitor and waveform](studio-en.png)](https://clarkclive.github.io/WaveBoard/?lab=stream)
+
+## 24 beats in. 24 beats out. Four are wrong.
+
+1. [Open a fresh two-stage pipeline](https://clarkclive.github.io/WaveBoard/?lab=stream). Wait for **6/6**, then inject the fault from the monitor in Design. WaveBoard changes a register enable in `axis_pipe.v` and reruns Icarus. Both versions still deliver four packets.
+2. In **Waves**, compare the trace with the preceding run. The first divergence starts at **65 ns**. Under backpressure, `m_data` becomes `0xA103` before the receiver has accepted `0xA102`.
+3. Inspect the first failed data stability check. The rising edge at **75 ns** is checked against the value sampled at **74 ns**, one VCD tick earlier. The receiver accepts the wrong beat at **95 ns**.
+4. Run the reducer. Five simulations reduce eleven stall cycles to just one, at **65 ns**. Removing that last stall loses the original failure. Download the replayable project or restore the original gate in Design and simulate again.
+
+[![The four differing intervals on m_data and a full trace activity histogram](compare.png)](waveforms.md#english)
+
+The [stream analyzer](stream.md#english) covers a single-clock, in-order ready/valid profile with data and LAST. [Temporal checks](properties.md) use a small clocked rule language. [Reduction](reducer.md) checks each remaining single deletion and reports incomplete searches separately. It makes no global minimum claim. [Generic logic paths](paths.md) expose logic depth and fanout with source links. Use the FPGA vendor's timing model to evaluate delay and clock frequency.
 
 ## Start with something you can see or hear
 
-- Flip KEY0 on the [home page](https://clarkclive.github.io/WaveBoard/) and pick a lit pixel. Enter the circuit to simulate the selected inputs and see that pixel on the waveform. The preview uses twelve frames captured from RTL. The build checks every pixel against a fresh simulation.
+- Flip KEY0 on the [VGA demo](https://clarkclive.github.io/WaveBoard/?view=explore) and pick a lit pixel. Enter the circuit to simulate the selected inputs and see that pixel on the waveform. The preview uses twelve frames captured from RTL. The build checks every pixel against a fresh simulation.
 - On [Pulse](https://clarkclive.github.io/WaveBoard/?lab=pulse), add a kick at step 02 and apply your edit. Play the new rhythm, inspect the trigger at 65 ns or share your pattern. The link carries the 16 words and tempo. The receiver runs the built-in RTL locally.
 - Take a [debug challenge](https://clarkclive.github.io/WaveBoard/?challenge=carry). The first failure is at 60 ns. Repair the design and rerun the fixed testbench. All six challenges track progress locally.
 
@@ -21,14 +32,15 @@ Equivalence covers all 4,096 binary inputs to this specific combinational design
 ## Try a timing experiment
 
 1. [Open Orbit](https://clarkclive.github.io/WaveBoard/?lab=orbit). Wait for the six passing checks. In **Verify**, pin the current trace as the baseline.
-2. Return to **Design**. Click the green time readout, enter `0` and press Enter. Flip **SW0**. WaveBoard records a bus change at tick zero and reruns the testbench.
+2. Return to **Design**. Click the time readout, enter `0` and press Enter. Flip **SW0**. WaveBoard records a bus change at tick zero and reruns the testbench.
 3. Select `tb.led` in **Verify → Trace diff**. The cursor jumps to **5 ns**, the first rising clock edge. The switch changed immediately, but the register sampled it on this edge.
 4. Use **Undo input** to restore the original timeline.
 
-## Twelve editable projects
+## Thirteen editable projects
 
 | Launch a copy | What to try |
 | --- | --- |
+| [Elastic pipeline](https://clarkclive.github.io/WaveBoard/?lab=stream&tool=stream) | Follow transfer 02 through a stall. Compare the two interfaces, then inject a register overwrite. |
 | [Ring counter](https://clarkclive.github.io/WaveBoard/?lab=orbit) | Reverse direction with SW7 and pause with KEY0. |
 | [PWM](https://clarkclive.github.io/WaveBoard/?lab=pwm) | Measure two duty cycles at the same frequency. |
 | [ALU](https://clarkclive.github.io/WaveBoard/?lab=alu) | Run a batch of test vectors and replay a mismatch. |
@@ -46,9 +58,10 @@ Equivalence covers all 4,096 binary inputs to this specific combinational design
 
 ## Bring your own design
 
-[![Ring counter with its switches, stimulus timeline and waveform](studio.png)](https://clarkclive.github.io/WaveBoard/?lab=orbit)
+[![Ring counter with its virtual board and waveform](board.png)](https://clarkclive.github.io/WaveBoard/?lab=orbit)
 
 - **Design** accepts HDL files and project ZIPs. Assign each file a role and set separate synthesis and simulation tops. Generate a testbench for simple fixed-width ANSI ports or write one with `$dumpfile` and `$dumpvars`. Press **Ctrl / ⌘ + Enter** to simulate.
+- **Probes** open from the editor with **Alt + click** or **Alt + Enter**. Choose the exact hierarchical path, watch its value and jump to changes. Use arrow keys on a focused splitter to resize a panel, or Home to restore its default.
 - **Waves** supports hierarchical search, per-signal radix, value and edge search, unknown states, measurements and virtual pin remapping. Dropping an external VCD enables read-only playback.
 - **Verify** checks values, transitions, stability and X/Z states. Compare each signal’s first mismatch against a baseline. A testbench using `wb_stim.vh` and a 1 ns timescale also supports up to 64 independent test vectors. Each row is `SW hex, KEY hex, optional expected value`. Expectations use decimal, `0x` or `0b` with `?` for wildcard bits.
 - **Protocols** decodes UART, SPI and seven-bit I²C. Filter rows, inspect a packet in context and export CSV.
@@ -88,7 +101,10 @@ npm run dev
 ```
 
 ```sh
-npm run wb -- list
+npm run wb -- stream stream --out .local/stream
+npm run wb -- properties fifo --out .local/properties
+npm run wb -- reduce stream --fault --out .local/reduced
+npm run wb -- paths pwm --out .local/paths
 npm run wb -- run --all --synth
 npm run wb -- export uart --out .local/labs
 npm run wb -- run .local/labs/uart.zip --synth --out .local/reports
@@ -98,7 +114,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The project command writes a VCD, JSON report, logs and optional netlist under `.local/reports/project/`. A failed assertion or vector sets a nonzero exit code. The [workflow](../.github/workflows/pages.yml) runs all labs, the test suite and browser checks before deploying.
+See the [CLI guide](cli.md#english) for exit codes, formats and replay options. The project command writes a VCD, JSON report, logs and optional netlist under `.local/reports/project/`. A failed assertion or vector sets a nonzero exit code. The [workflow](../.github/workflows/pages.yml) runs all labs, the test suite and browser checks before deploying.
 
 [Contribute an experiment](../CONTRIBUTING.md#english) · [Release notes](../CHANGELOG.md)
 

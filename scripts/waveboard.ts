@@ -12,17 +12,41 @@ import { parseVCD, groupBuses } from '../src/vcd.ts'
 import { runSuite } from '../src/studio/vectors.ts'
 import { checkTrace } from '../src/studio/verification.ts'
 
-const usage =
-  'npm run wb -- list\nnpm run wb -- replay <review.zip> [--out directory]\nnpm run wb -- prove <lab | file.zip> <reference> <candidate> [--out <directory>]\nnpm run wb -- run <lab | file.zip | --all> [--synth] [--out <directory>]\nnpm run wb -- export <lab> --out <directory>'
-const { positionals, values } = parseArgs({
-  allowPositionals: true,
-  options: {
-    all: { type: 'boolean' },
-    synth: { type: 'boolean' },
-    out: { type: 'string' },
-    help: { type: 'boolean', short: 'h' },
-  },
-})
+const usage = `npm run wb -- list
+npm run wb -- replay <review.zip> [--out directory]
+npm run wb -- prove <lab | file.zip> <reference> <candidate> [--out directory]
+npm run wb -- run <lab | file.zip | --all> [--synth] [--out directory]
+npm run wb -- export <lab> --out directory
+npm run wb -- stream <lab | project.zip | trace.vcd> [--out directory]
+npm run wb -- properties <lab | project.zip | trace.vcd> [rules.txt | properties.json] [--out directory]
+npm run wb -- paths <lab | project.zip> [--out directory]
+npm run wb -- reduce <lab | project.zip> [--check N] [--budget N] [--timeout ms] [--out directory]
+
+Use --fault with the built-in stream lab for stream, properties or reduce.
+Reduce uses one-based check numbers. See docs/cli.md for reports and exit codes.`
+const analysisCommands = ['stream', 'properties', 'paths', 'reduce']
+function parse() {
+  try {
+    return parseArgs({
+      allowPositionals: true,
+      options: {
+        all: { type: 'boolean' },
+        synth: { type: 'boolean' },
+        out: { type: 'string' },
+        check: { type: 'string' },
+        budget: { type: 'string' },
+        timeout: { type: 'string' },
+        fault: { type: 'boolean' },
+        help: { type: 'boolean', short: 'h' },
+      },
+    })
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error))
+    console.error(usage)
+    process.exit(2)
+  }
+}
+const { positionals, values } = parse()
 async function execute(label: string, p: Draft) {
   const prefix = values.out ? resolve(values.out, label) : undefined
   if (prefix) mkdirSync(prefix, { recursive: true })
@@ -115,6 +139,21 @@ async function main() {
     console.log(usage)
     return
   }
+  if (analysisCommands.includes(cmd)) {
+    process.exitCode = 2
+    if (values.all || values.synth || !source || positionals.length > (cmd === 'properties' ? 3 : 2))
+      throw Error(usage)
+    const { analyze } = await import('./analysis.ts')
+    process.exitCode = await analyze(cmd, source, positionals[2], values)
+    return
+  }
+  if (
+    values.fault ||
+    values.check !== undefined ||
+    values.budget !== undefined ||
+    values.timeout !== undefined
+  )
+    throw Error(usage)
   if (cmd === 'replay') {
     process.exitCode = 2
     const { bundleMax, inspectBundle, compareReplay, readTrace } =

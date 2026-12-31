@@ -1,5 +1,7 @@
 # WaveBoard 电路排错挑战
 
+[打开排错挑战列表](https://clarkclive.github.io/WaveBoard/?view=challenges) · [交互实验手册](labs.md)
+
 每道题给你一块能编译、能跑仿真，却会在特定条件下出错的电路。先预测下一拍的输出，再点开波形找证据。下面的首个偏差来自原题的 Icarus Verilog 仿真，LED 读数均为十六进制。
 
 [![失踪的进位挑战界面](challenge.png)](https://clarkclive.github.io/WaveBoard/?challenge=carry)

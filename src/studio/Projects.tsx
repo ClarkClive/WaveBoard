@@ -1,12 +1,13 @@
 import { useState, useRef } from 'react'
 import {
+  ArrowLeftRight,
+  Search,
   Drum,
   Equal,
   Copy,
   Trash2,
   Check,
   FileArchive,
-  Plus,
   ArrowUpRight,
   Cpu,
   GitBranch,
@@ -54,6 +55,7 @@ const labIcons = [
   Monitor,
   Drum,
   Equal,
+  ArrowLeftRight,
 ]
 
 type Props = {
@@ -66,6 +68,13 @@ type Props = {
   en: boolean
 }
 export function Projects({ p, all, t, select, remove, close, en }: Props) {
+  const [query, search] = useState('')
+  const visible = labs.filter((l) =>
+    [l.id, l.design.top, ...l.title, ...l.description]
+      .join(' ')
+      .toLowerCase()
+      .includes(query.toLowerCase()),
+  )
   const [deleting, setDeleting] = useState<string>()
   const [error, setError] = useState('')
   const [backup, setBackup] = useState(false)
@@ -213,17 +222,28 @@ export function Projects({ p, all, t, select, remove, close, en }: Props) {
           ))}
         </div>
         <h3>
-          {t('实验模板', 'Lab templates')}{' '}
+          {t('工程模板', 'Templates')}{' '}
           <small>{t('每次打开都会生成独立副本', 'Each lab opens as a fresh copy')}</small>
         </h3>
-        <div style={{ marginBottom: 12 }}>
+        <div className="quick-find">
+          <label>
+            <Search />
+            <input
+              type="search"
+              placeholder={t('按名称、模块或功能搜索', 'Search templates by name, module or purpose')}
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+          </label>
           <a className="outline" href="./?view=challenges">
             <GitBranch />
             {t('打开排错挑战', 'Debug challenges')} <ArrowUpRight />
           </a>
         </div>
         <div className="lab-cards">
-          {labs.map((lab, k) => {
+          {!visible.length && <p>{t('没有匹配的工程模板', 'No templates found')}</p>}
+          {visible.map((lab) => {
+            const k = labs.indexOf(lab)
             const Icon = labIcons[k] ?? Cpu
             return (
               <button
@@ -247,17 +267,6 @@ export function Projects({ p, all, t, select, remove, close, en }: Props) {
               </button>
             )
           })}
-          <button
-            onClick={() => select(createProject({ ...empty, name: nameFor('New design') }), false)}
-          >
-            <span>
-              <Plus />
-            </span>
-            <b>{t('从基础模板开始', 'Starter project')}</b>
-            <p>
-              {t('空白逻辑、标准开发板端口与测试平台。', 'Minimal logic, board ports and a testbench.')}
-            </p>
-          </button>
         </div>
       </div>
     </Dialog>
@@ -344,10 +353,27 @@ export function StudioGuide({ t, close }: { t: T; close: () => void }) {
         <h3>{t('探索与快捷操作', 'Explore and navigate')}</h3>
         <p>
           {t(
-            '点左上角 WaveBoard 返回探索页。Ctrl 或 ⌘ 加 K 搜索文件、实验和操作。点击右上角的版本快照，可逐行比较代码或恢复为副本。复现包可为刚刚成功运行的工程生成可打印报告。',
-            'Click WaveBoard to explore. Ctrl or ⌘ + K finds files, labs and actions. Use Snapshots for line diffs and safe copies. Export the latest successful simulation as a printable review bundle.',
+            '点左上角 WaveBoard 返回工程列表。Ctrl 或 ⌘ 加 K 搜索文件、实验和操作。点击右上角的版本快照，可逐行比较代码或恢复为副本。复现包可为刚刚成功运行的工程生成可打印报告。',
+            'Click WaveBoard for local projects. Ctrl or ⌘ + K finds files, labs and actions. Use Snapshots for line diffs and safe copies. Export the latest successful simulation as a printable review bundle.',
           )}
         </p>
+        <h3>{t('定位一次反压错误', 'Debug a stalled transfer')}</h3>
+        <p>
+          {t(
+            '在 AXI4-Stream 模板点“注入故障”，查看自动定位的第 31 行。波形中的 M_AXIS 标出传输编号、阻塞（Ⅱ）和异常（!）。在事务页对比第 02 笔输入和输出，再打开时序断言，看 65 ns 到 75 ns 发生的变化。缩减页可反复仿真筛选必要的阻塞周期。',
+            'Inject a fault in the AXI4-Stream template. Inspect line 31 and the M_AXIS row. Numbers indicate transfers, Ⅱ marks stalls and ! marks issues. Compare beat 02 in Stream. Inspect 65 to 75 ns in Temporal, then use Reduce to isolate the relevant stall.',
+          )}
+        </p>
+        <p>
+          {t(
+            '拖动面板边界调整大小，双击还原。按 Alt 单击源码信号或用 Alt + Enter 搜索波形，选择路径置顶，可在探针中添加监视项。',
+            'Drag dividers or double-click to reset. Alt-click an identifier or press Alt + Enter to look up traces. Pick a path to pin it and add it to Watch.',
+          )}
+        </p>
+        <a className="text-link" href="./?lab=stream">
+          <ArrowLeftRight />
+          AXI4-Stream
+        </a>
         <a className="text-link" href="./?view=challenges">
           <GitBranch />
           {t('六道电路排错挑战', 'Six circuit challenges')}

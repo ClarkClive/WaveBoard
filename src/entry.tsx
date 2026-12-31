@@ -4,14 +4,17 @@ import { Recovery } from './Recovery.tsx'
 import './style.css'
 
 const params = new URL(location.href).searchParams
-const product =
-  params.has('lab') || params.has('challenge') || params.has('new') || params.get('view') === 'studio'
+const library =
+  !params.has('lab') &&
+  !params.has('challenge') &&
+  (params.has('scene') ||
+    ['library', 'explore', 'projects', 'challenges'].includes(params.get('view') ?? ''))
 const Page = lazy(() =>
   params.get('view') === 'scope'
     ? import('./App.tsx')
-    : product
-      ? import('./studio/Studio.tsx')
-      : import('./discover/Explore.tsx'),
+    : library
+      ? import('./discover/Explore.tsx')
+      : import('./studio/Studio.tsx'),
 )
 createRoot(document.getElementById('root')!).render(
   <Recovery>

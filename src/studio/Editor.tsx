@@ -32,6 +32,8 @@ import {
 
 type Props = {
   t: T
+  watches?: import('react').ReactNode
+  probe: (token: string) => void
   p: Project
   patch: (data: Partial<Project>) => void
   jump?: Jump
@@ -40,13 +42,14 @@ type Props = {
   settings: () => void
   notify: (s: string) => void
 }
-export function Editor({ t, p, patch, jump, go, diagnostics, settings, notify }: Props) {
-  const [open, setOpen] = useState(() => window.innerWidth > 1280)
+export function Editor({ watches, probe, t, p, patch, jump, go, diagnostics, settings, notify }: Props) {
+  const [wide, setWide] = useState(() => window.innerWidth > 1040)
+  const [panes, setPanes] = useState({ wide: true, narrow: false })
+  const size = wide ? 'wide' : 'narrow'
+  const open = panes[size]
   useEffect(() => {
     const screen = matchMedia('(max-width:1040px)')
-    const resize = () => {
-      if (screen.matches) setOpen(false)
-    }
+    const resize = () => setWide(!screen.matches)
     screen.addEventListener('change', resize)
     return () => screen.removeEventListener('change', resize)
   }, [])
@@ -147,7 +150,7 @@ export function Editor({ t, p, patch, jump, go, diagnostics, settings, notify }:
     <section className="editor-pane panel">
       <div className="files-bar">
         <button
-          onClick={() => setOpen(!open)}
+          onClick={() => setPanes({ ...panes, [size]: !open })}
           aria-pressed={open}
           aria-label={t('项目文件', 'Project files')}
           title={t('项目文件', 'Project files')}
@@ -202,6 +205,11 @@ export function Editor({ t, p, patch, jump, go, diagnostics, settings, notify }:
                 {d === top && <small>TOP</small>}
               </button>
             ))}
+            {watches}
+            <div className="signal-tip">
+              {' '}
+              <kbd>Alt</kbd> {t('+ 单击信号探测', '+ click to probe')}{' '}
+            </div>
             <button className="tool-settings" onClick={settings}>
               <Settings2 />
               {t('项目配置', 'Settings')}
@@ -210,6 +218,7 @@ export function Editor({ t, p, patch, jump, go, diagnostics, settings, notify }:
         )}
         <article className="code-wrap">
           <Code
+            probe={probe}
             file={current}
             change={(text) => change({ text })}
             jump={jump}

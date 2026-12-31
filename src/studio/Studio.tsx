@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState, useMemo, lazy, Suspense } from 'react'
 import {
+  ListMinus,
   Library,
+  ArrowLeftRight,
+  ScanLine,
+  Waypoints,
+  Timer,
+  Layers3,
+  PanelRightOpen,
   Archive,
   GitCompare,
   Search,
@@ -74,6 +81,16 @@ import { pulseLab } from '../pulse/index.ts'
 import { formalLab } from '../formal/index.ts'
 import './studio.css'
 import './small.css'
+import './desk.css'
+import { StreamMonitor, ProbePanel, type Probe } from './Monitor.tsx'
+import { createCursor, Watch, useWatch } from './Watch.tsx'
+import { candidates } from './instruments.ts'
+import { useSplits } from './Splitters.tsx'
+import { streamLab, streamMode, injectFault, streamFaultLine, analyzeStream } from '../stream/index.ts'
+const Reducer = lazy(() => import('../reducer/Reducer.tsx'))
+const Stream = lazy(() => import('../stream/Stream.tsx'))
+const Properties = lazy(() => import('../properties/Properties.tsx'))
+const Paths = lazy(() => import('../paths/Paths.tsx'))
 import type { RunInfo } from '../review/bundle.ts'
 import { clearSnapshots } from '../revisions/store.ts'
 const Revisions = lazy(() => import('../revisions/Revisions.tsx'))
@@ -85,7 +102,17 @@ const Synthesis = lazy(() => import('../synthesis/Synthesis.tsx'))
 const Hardware = lazy(() => import('../hardware/Hardware.tsx'))
 const Protocols = lazy(() => import('../protocols/Protocols.tsx'))
 const nothing: Diagnostic[] = []
-type Screen = 'design' | 'wave' | 'verify' | 'protocols' | 'synthesis' | 'hardware'
+type Screen =
+  | 'reducer'
+  | 'stream'
+  | 'paths'
+  | 'properties'
+  | 'design'
+  | 'wave'
+  | 'verify'
+  | 'protocols'
+  | 'synthesis'
+  | 'hardware'
 type Overlay =
   | 'revisions'
   | 'review'
@@ -130,12 +157,13 @@ function sameSample(p: Project) {
     (p.top === 'harbor' && [0, 1, 2, 3].some((mode) => keyFor({ ...harbor(mode), id: p.id }) === key))
   )
 }
-const home = () => createProject(labs[0].design)
+const home = () => createProject(streamLab.design)
 
 type Intent = { time?: number; panel?: Overlay; screen?: Screen }
 function intentFor(p: Project, featured = false): Intent {
   if (p.top === pulseLab.design.top && p.files.some((f) => f.name === 'pattern.hex'))
     return { panel: 'pulse' }
+  if (featured && p.top === streamLab.design.top) return { screen: 'stream' }
   if (featured && p.top === formalLab.design.top) return { screen: 'verify' }
   if (featured && p.top === 'tiny_cpu') return { panel: 'cpu' }
   return {}
@@ -147,14 +175,20 @@ export default function Shell() {
   const [saved, report] = useState<'saved' | 'saving' | 'error' | 'conflict'>('saving')
   const p = projects.find((q) => q.id === active?.id)
   const t: T = useCallback((zh, english) => (en ? english : zh), [en])
+  const dirty = useRef(false)
   const save = useCallback((item: Project) => {
     const ticket = ++saving.current
     return saveProject(item).then(
       () => {
-        if (ticket === saving.current) report('saved')
+        if (ticket === saving.current) {
+          dirty.current = false
+          report('saved')
+        }
+        return true
       },
       (error) => {
         if (ticket === saving.current) report(error instanceof ProjectConflict ? 'conflict' : 'error')
+        return false
       },
     )
   }, [])
@@ -187,6 +221,27 @@ export default function Shell() {
         const intent = scene
           ? { time: pixelTime(scene) }
           : intentFor(item, params.get('focus') === 'feature')
+        const area = params.get('tool')
+        if (
+          !scene &&
+          lab &&
+          area &&
+          [
+            'paths',
+            'reducer',
+            'properties',
+            'stream',
+            'design',
+            'wave',
+            'verify',
+            'synthesis',
+            'hardware',
+            'protocols',
+          ].includes(area)
+        ) {
+          intent.screen = area as Screen
+          intent.panel = undefined
+        }
         setProjects([item, ...items])
         choose({ id: item.id, run: !!lab, intent })
       } else {
@@ -199,11 +254,11 @@ export default function Shell() {
         setProjects(items.length ? items : [selected])
         choose({
           id: selected.id,
-          run: sameSample(selected),
+          run: sameSample(selected) || streamMode(selected) === 'fault',
           intent: params.get('panel') === 'projects' ? { panel: 'projects' } : {},
         })
       }
-      history.replaceState(null, '', './?view=studio')
+      if (url.search || url.hash) history.replaceState(null, '', './?view=studio')
     }
     void getProjects().then(begin, () => {
       report('error')
@@ -241,8 +296,9 @@ export default function Shell() {
     writeSetting('wb:lang', en ? 'en' : 'zh')
   }, [en, p?.name])
   useEffect(() => {
-    if (saved !== 'conflict' && saved !== 'error') return
+    if (saved === 'saved') return
     function warn(e: BeforeUnloadEvent) {
+      if (saved === 'saving' && !dirty.current) return
       e.preventDefault()
       e.returnValue = true
     }
@@ -256,7 +312,7 @@ export default function Shell() {
         WaveBoard
       </div>
     )
-  async function select(q: Project, run: boolean, copy = false) {
+  async function select(q: Project, run: boolean, copy = false, targetScreen?: Screen) {
     if (!p || current.current !== p || switching.current) return
     switching.current = true
     try {
@@ -272,6 +328,7 @@ export default function Shell() {
         return
       }
       saving.current++
+      dirty.current = false
       report('saving')
       setProjects((items) => [
         target,
@@ -280,8 +337,8 @@ export default function Shell() {
       ])
       choose({
         id: target.id,
-        run: run || (existing && sameSample(target)),
-        intent: run ? intentFor(target) : {},
+        run: run || (existing && (sameSample(target) || streamMode(target) === 'fault')),
+        intent: targetScreen ? { screen: targetScreen } : run ? intentFor(target) : {},
       })
     } catch (error) {
       if (current.current === p) {
@@ -294,6 +351,7 @@ export default function Shell() {
   }
   function patch(data: Partial<Project>) {
     if (!p) return
+    if (Object.keys(data).some((k) => k !== 'active')) dirty.current = true
     saving.current++
     report('saving')
     setProjects((items) => items.map((q) => (q.id === p.id ? { ...q, ...data } : q)))
@@ -307,6 +365,7 @@ export default function Shell() {
           try {
             localStorage.removeItem('wb:scope:' + id)
             localStorage.removeItem('wb:waves:' + id)
+            localStorage.removeItem('wb:watch:' + id)
           } catch {
             /* optional */
           }
@@ -321,7 +380,15 @@ export default function Shell() {
       auto={active.run}
       intent={active.intent}
       toggleLang={() => language(!en)}
-      save={() => save(p)}
+      leave={async (url) => {
+        // IndexedDB writes started by pagehide may be cancelled during navigation.
+        // Wait for this exact draft, and never leave if it changed while saving.
+        if (saved === 'saving' && !(await save(p))) return
+        if (current.current === p) location.assign(url)
+      }}
+      save={async () => {
+        await save(p)
+      }}
     />
   )
 }
@@ -335,9 +402,10 @@ type Props = {
   auto: boolean
   saved: string
   patch: (q: Partial<Project>) => void
-  select: (q: Project, run: boolean, copy?: boolean) => void
+  select: (q: Project, run: boolean, copy?: boolean, targetScreen?: Screen) => void
   remove: (id: string) => void
   toggleLang: () => void
+  leave: (url: string) => Promise<void>
   save: () => Promise<void>
 }
 function Lab({
@@ -353,9 +421,31 @@ function Lab({
   remove,
   toggleLang,
   save,
+  leave,
 }: Props) {
+  function navigate(e: import('react').MouseEvent<HTMLAnchorElement>) {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.defaultPrevented) return
+    e.preventDefault()
+    void leave(e.currentTarget.href)
+  }
   const [screen, show] = useState<Screen>(intent?.screen ?? 'design')
+  const [mounted, keep] = useState<Set<Screen>>(() => new Set())
+  useEffect(() => {
+    if (['properties', 'paths', 'reducer'].includes(screen))
+      keep((prev) => (prev.has(screen) ? prev : new Set([...prev, screen])))
+    window.scrollTo(0, 0)
+    const active = document.querySelector<HTMLElement>('.studio-tabs [aria-pressed=true]')
+    if (active && window.innerWidth <= 840) {
+      const rect = active.getBoundingClientRect()
+      if (rect.left < 0 || rect.right > window.innerWidth)
+        active.parentElement!.scrollLeft = active.offsetLeft - window.innerWidth / 2 + rect.width / 2
+    }
+  }, [screen])
   const [overlay, dialog] = useState<Overlay | undefined>(intent?.panel)
+  const { vars, splitters } = useSplits(t)
+  const [probe, setProbe] = useState<Probe>()
+  const [pin, pinSignal] = useState<{ id: string }>()
+  const [proof, viewProof] = useState(p.top === formalLab.design.top)
   const [scopeDialog, openScope] = useState<Modal>()
   const [busy, start] = useState<'compile' | 'run' | 'read'>()
   const [result, finish] = useState<RunResult & { signature: string }>()
@@ -368,9 +458,9 @@ function Lab({
   const [edits, undo] = useState<Stimulus[][]>([])
   const pulse = p.top === pulseLab.design.top && p.files.some((f) => f.name === 'pattern.hex')
   const challenge = identifyChallenge(p)
-  function select(q: Project, run: boolean, copy = false) {
+  function select(q: Project, run: boolean, copy = false, targetScreen?: Screen) {
     dialog(undefined)
-    switchProject(q, run, copy)
+    switchProject(q, run, copy, targetScreen)
   }
   function restore(draft: Draft, copy = false) {
     let name = draft.name.slice(0, 72),
@@ -381,18 +471,20 @@ function Lab({
     }
     select(createProject({ ...draft, name }), false, copy)
   }
-  function fresh(id: string) {
+  function fresh(id: string, targetScreen?: Screen) {
     const sample = [...labs, ...challenges].find((s) => s.id === id)
     if (!sample) return
     let name = sample.design.name,
       n = 2
     while (projects.some((q) => q.name === name)) name = sample.design.name + ' (' + n++ + ')'
-    select(createProject({ ...sample.design, name }), true)
+    select(createProject({ ...sample.design, name }), true, false, targetScreen)
   }
   const cpu = p.top === 'tiny_cpu' && p.files.some((f) => f.name === 'program.hex')
   const input = useRef<HTMLInputElement>(null)
   const reader = useRef<Worker | null>(null)
   const position = useRef(0)
+  const clock = useMemo(createCursor, [])
+  const watches = useWatch(p.id, file?.trace)
   const [synthOpened, synth] = useState(false)
   const job = useRef(0)
   const view = screen === 'design' || screen === 'wave'
@@ -404,6 +496,38 @@ function Lab({
     () => (file ? p.checks.filter((c) => checkTrace(file.trace, c).passed).length : 0),
     [p.checks, file],
   )
+  const stream = useMemo(
+    () =>
+      file?.trace.signals.some((s) => s.name === 'm_valid') ? analyzeStream(file.trace) : undefined,
+    [file?.trace],
+  )
+  const variant = useMemo(() => streamMode(p), [p.files, p.bench, p.top, p.stimulus])
+  const guided = useRef(false)
+  const inspect = (query: string) => {
+    if (!file) {
+      notify(t('请先运行仿真。', 'Simulate first.'))
+      return
+    }
+    const matches = candidates(file.trace, query)
+    const s = matches.length === 1 ? matches[0] : undefined
+    setProbe({ query, id: s?.id })
+    if (s) pinSignal({ id: s.id })
+    show('design')
+  }
+  function inject() {
+    const files = injectFault(p, variant === 'clean')
+    if (!files || busy) return
+    patch({ files, active: 'axis_pipe.v' })
+    guided.current = screen === 'design'
+    void run({ ...p, files }, false, position.current)
+  }
+  useEffect(() => {
+    if (!stream || !guided.current) return
+    guided.current = false
+    const time = stream.errors[0]?.time
+    if (time !== undefined) setSeek({ time })
+    focus({ file: 'axis_pipe.v', line: streamFaultLine })
+  }, [stream])
   const showInput =
     !!file?.signature &&
     !stale &&
@@ -411,9 +535,13 @@ function Lab({
     file.trace.timescale === '1ns' &&
     file.trace.end > 0
   const timedProject = showInput ? { ...p, duration: file.trace.end } : p
-  const cursor = useCallback((now: number) => {
-    position.current = now
-  }, [])
+  const cursor = useCallback(
+    (now: number) => {
+      position.current = now
+      clock.move(now)
+    },
+    [clock],
+  )
   function updateTime(time: number) {
     setSeek({ time })
     show('wave')
@@ -429,6 +557,7 @@ function Lab({
     dialog(undefined)
   }
   function stop() {
+    guided.current = false
     job.current++
     stopHDL()
     reader.current?.terminate()
@@ -468,6 +597,8 @@ function Lab({
         time: Math.min(now, trace.end),
       }
       setSeek(undefined)
+      pinSignal(undefined)
+      if (!key) setProbe(undefined)
       load(next)
       // Avoid keeping many large traces alive when comparing consecutive runs.
       record((items) => {
@@ -569,6 +700,10 @@ function Lab({
   const heading = {
     design: t('设计', 'Design'),
     wave: t('波形', 'Waves'),
+    stream: t('事务', 'Stream'),
+    properties: t('时序断言', 'Temporal'),
+    reducer: t('缩减', 'Reduce'),
+    paths: t('路径', 'Paths'),
     verify: t('验证', 'Verify'),
     protocols: t('协议', 'Protocols'),
     synthesis: t('综合', 'Synthesis'),
@@ -577,9 +712,13 @@ function Lab({
   const tabs = {
     design: CodeXml,
     wave: Activity,
-    verify: TestTube2,
+    stream: ArrowLeftRight,
     protocols: Radio,
+    verify: TestTube2,
+    properties: Timer,
+    reducer: ListMinus,
     synthesis: Box,
+    paths: Waypoints,
     hardware: CircuitBoard,
   }
   const close = () => dialog(undefined)
@@ -614,11 +753,14 @@ function Lab({
     add(['工程与实验库', 'Projects and labs'], () => dialog('projects'), 'import zip')
     add(['工程配置', 'Project settings'], () => dialog('settings'))
     add(['排错挑战', 'Debug challenges'], () => {
-      location.href = './?view=challenges'
+      void leave('./?view=challenges')
     })
     if (!busy && pulse) add(['打开音序器', 'Open sequencer'], () => dialog('pulse'))
     if (!busy && cpu) add(['调试 CPU', 'CPU debugger'], () => dialog('cpu'))
     if (showInput && !busy) add(['编辑激励', 'Edit inputs'], () => dialog('stimulus'))
+    if (file) add(['信号探针', 'Signal probe'], () => inspect(''), 'inspect nets')
+    if (variant && !busy && stream)
+      add(['切换故障注入', 'Toggle fault injection'], inject, 'axis stream')
     if (file) add(['导出波形', 'Export VCD'], exportWave)
     add(['使用指南', 'Guide'], () => dialog('help'))
     for (const page of Object.keys(heading) as Screen[])
@@ -626,6 +768,7 @@ function Lab({
         heading[page],
         () => {
           show(page)
+          if (page === 'verify' && p.top === formalLab.design.top) viewProof(true)
           if (page === 'synthesis') synth(true)
         },
         page === 'verify' ? 'verify formal sat equivalence 断言 等价验证' : page,
@@ -660,7 +803,7 @@ function Lab({
   )
   return (
     <div
-      className="studio app"
+      className={'studio app desk ' + (stream ? 'has-stream ' : '') + 'page-' + screen}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) {
           e.preventDefault()
@@ -679,159 +822,210 @@ function Lab({
     >
       <header className="studio-mast">
         <nav>
-          <a className="brand" href="./" title={t('返回探索', 'Explore')}>
-            <img src="./waveboard.svg" width="32" height="32" alt="" />
-            WaveBoard<small>3.0</small>
+          <a
+            className="brand"
+            onClick={navigate}
+            href="./?view=projects"
+            title={t('我的工程', 'Projects')}
+          >
+            <img src="./waveboard.svg" width="27" height="27" alt="" />
+            WaveBoard
           </a>
-          <div className="studio-tabs">
-            {(Object.keys(tabs) as Screen[]).map((v) => {
-              const Icon = tabs[v]
-              return (
+          <div className="project-bar">
+            <button
+              className="project-title"
+              data-testid="projects"
+              onClick={() => dialog('projects')}
+              title={t('工程与实验库', 'Projects and labs')}
+            >
+              <FolderOpen />
+              <b>{p.name}</b>
+              <ChevronDown />
+            </button>
+            <button
+              className="settings-launch"
+              onClick={() => dialog('settings')}
+              aria-label={t('工程配置', 'Project settings')}
+              title={t('工程配置', 'Project settings')}
+            >
+              <Settings2 />
+            </button>
+            <button onClick={() => void save()} className={'save-state ' + saved} title="Ctrl + S">
+              {saved === 'saving' ? <Save /> : saved === 'saved' ? <CheckCheck /> : <AlertCircle />}
+              {saved === 'saving'
+                ? t('保存中', 'Saving')
+                : saved === 'saved'
+                  ? t('本地已保存', 'Saved locally')
+                  : saved === 'conflict'
+                    ? t('保存冲突', 'Conflict')
+                    : t('存储失败，请导出', 'Export now')}
+            </button>
+            <div className="nav-tools">
+              <button
+                data-testid="commands"
+                aria-label={t('命令面板', 'Commands')}
+                title={t('命令面板', 'Commands') + ' · Ctrl + K'}
+                onClick={() => dialog('commands')}
+              >
+                <Search />
+                <span>{t('查找命令', 'Find commands')}</span>
+                <kbd>{/Mac/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
+              </button>
+              <button
+                data-testid="revisions"
+                aria-label={t('版本快照', 'Snapshots')}
+                title={t('版本快照', 'Snapshots')}
+                onClick={() => dialog('revisions')}
+              >
+                <GitCompare />
+              </button>
+              <button
+                data-testid="review"
+                aria-label={t('复现包', 'Review bundle')}
+                title={t('复现包', 'Review bundle')}
+                onClick={() => dialog('review')}
+              >
+                <Archive />
+              </button>
+              <button
+                aria-label={t('使用指南', 'Guide')}
+                title={t('使用指南', 'Guide')}
+                onClick={() => dialog('help')}
+              >
+                <BookOpen />
+              </button>
+              <button
+                aria-label={t('English', '中文')}
+                title={t('English', '中文')}
+                onClick={toggleLang}
+              >
+                <Languages />
+              </button>
+              <a
+                title="GitHub"
+                href="https://github.com/ClarkClive/WaveBoard"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="GitHub"
+              >
+                <GithubMark />
+              </a>
+            </div>
+            <div className="actions">
+              {pulse && (
                 <button
-                  key={v}
-                  data-testid={'view-' + v}
-                  aria-pressed={screen === v}
-                  onClick={() => {
-                    show(v)
-                    if (v === 'synthesis') synth(true)
-                  }}
+                  data-testid="open-pulse"
+                  className="outline pulse-opener"
+                  onClick={() => dialog('pulse')}
                 >
-                  <Icon />
-                  {heading[v]}
+                  <AudioLines />
+                  {t('节拍机', 'Sequencer')}
                 </button>
-              )
-            })}
-          </div>
-          <div className="nav-tools">
-            <button
-              data-testid="commands"
-              aria-label={t('命令面板', 'Commands')}
-              title={t('命令面板', 'Commands') + ' · Ctrl + K'}
-              onClick={() => dialog('commands')}
-            >
-              <Search />
-              <kbd>{/Mac/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
-            </button>
-            <button
-              data-testid="revisions"
-              aria-label={t('版本快照', 'Snapshots')}
-              title={t('版本快照', 'Snapshots')}
-              onClick={() => dialog('revisions')}
-            >
-              <GitCompare />
-            </button>
-            <button
-              data-testid="review"
-              aria-label={t('复现包', 'Review bundle')}
-              title={t('复现包', 'Review bundle')}
-              onClick={() => dialog('review')}
-            >
-              <Archive />
-            </button>
-            <button
-              aria-label={t('使用指南', 'Guide')}
-              title={t('使用指南', 'Guide')}
-              onClick={() => dialog('help')}
-            >
-              <BookOpen />
-            </button>
-            <button aria-label={t('English', '中文')} title={t('English', '中文')} onClick={toggleLang}>
-              <Languages />
-            </button>
-            <a
-              title="GitHub"
-              href="https://github.com/ClarkClive/WaveBoard"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="GitHub"
-            >
-              <GithubMark />
-            </a>
+              )}
+              {cpu && (
+                <button
+                  className="open-cpu outline"
+                  data-testid="open-cpu"
+                  onClick={() => dialog('cpu')}
+                  disabled={!!busy}
+                >
+                  <Cpu />
+                  {t('调试 CPU', 'CPU debugger')}
+                </button>
+              )}
+              <button
+                className="upload-trace"
+                title={t('导入波形', 'Import VCD')}
+                onClick={() => input.current?.click()}
+              >
+                <Upload />
+                <span>{t('导入 VCD', 'Import VCD')}</span>
+              </button>
+              <input
+                ref={input}
+                hidden
+                type="file"
+                accept=".vcd"
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (f) importVcd(f)
+                  e.target.value = ''
+                }}
+              />
+              <button className="outline compile" disabled={!!busy} onClick={() => void run(p, true)}>
+                <Check />
+                {t('编译检查', 'Compile')}
+              </button>
+              {runButton}
+            </div>
           </div>
         </nav>
       </header>
-      <main>
-        <div className="project-bar">
-          <button
-            className="project-title"
-            data-testid="projects"
-            onClick={() => dialog('projects')}
-            title={t('工程与实验库', 'Projects and labs')}
-          >
-            <FolderOpen />
-            <b>{p.name}</b>
-            <ChevronDown />
-          </button>
-          <button
-            className="settings-launch"
-            onClick={() => dialog('settings')}
-            aria-label={t('工程配置', 'Project settings')}
-            title={t('工程配置', 'Project settings')}
-          >
-            <Settings2 />
-          </button>
-          <button onClick={() => void save()} className={'save-state ' + saved} title="Ctrl + S">
-            {saved === 'saving' ? <Save /> : saved === 'saved' ? <CheckCheck /> : <AlertCircle />}
-            {saved === 'saving'
-              ? t('保存中', 'Saving')
-              : saved === 'saved'
-                ? t('本地已保存', 'Saved locally')
-                : saved === 'conflict'
-                  ? t('保存冲突', 'Conflict')
-                  : t('存储失败，请导出', 'Export now')}
-          </button>
-          <div className="actions">
-            <button className="project-launch" onClick={() => dialog('projects')}>
-              <Library />
-              {t('实验库', 'Labs')}
-            </button>
-            {pulse && (
-              <button
-                data-testid="open-pulse"
-                className="outline pulse-opener"
-                onClick={() => dialog('pulse')}
-              >
-                <AudioLines />
-                {t('节拍机', 'Sequencer')}
-              </button>
-            )}
-            {cpu && (
-              <button
-                className="open-cpu outline"
-                data-testid="open-cpu"
-                onClick={() => dialog('cpu')}
-                disabled={!!busy}
-              >
-                <Cpu />
-                {t('调试 CPU', 'CPU debugger')}
-              </button>
-            )}
+      <aside className="studio-tabs" aria-label={t('工作区', 'Views')}>
+        {(Object.keys(tabs) as Screen[]).map((v) => {
+          const Icon = tabs[v]
+          return (
             <button
-              className="upload-trace"
-              title={t('导入波形', 'Import VCD')}
-              onClick={() => input.current?.click()}
-            >
-              <Upload />
-              <span>{t('导入 VCD', 'Import VCD')}</span>
-            </button>
-            <input
-              ref={input}
-              hidden
-              type="file"
-              accept=".vcd"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) importVcd(f)
-                e.target.value = ''
+              key={v}
+              data-testid={'view-' + v}
+              title={heading[v]}
+              aria-pressed={screen === v}
+              onClick={() => {
+                show(v)
+                if (v === 'verify' && p.top === formalLab.design.top) viewProof(true)
+                if (v === 'synthesis') synth(true)
               }}
-            />
-            <button className="outline compile" disabled={!!busy} onClick={() => void run(p, true)}>
-              <Check />
-              {t('编译检查', 'Compile')}
+            >
+              <Icon />
+              {heading[v]}
             </button>
-            {runButton}
-          </div>
+          )
+        })}
+        <div className="rail-last">
+          <a
+            onClick={navigate}
+            href="./?view=library"
+            title={t('工程模板和排错挑战', 'Templates and challenges')}
+          >
+            <Library />
+            {t('工程库', 'Library')}
+          </a>
         </div>
+      </aside>
+      <main>
+        {!view && (
+          <div className="view-heading">
+            <div>
+              <Layers3 />
+              {heading[screen]}
+              <span>/</span>
+              <code>{p.top}</code>
+            </div>
+            {screen === 'verify' && (
+              <div className="proof-switch">
+                <button aria-pressed={!proof} onClick={() => viewProof(false)}>
+                  {t('波形检查', 'Assertions')}
+                </button>
+                <button aria-pressed={proof} onClick={() => viewProof(true)}>
+                  {t('组合逻辑等价验证', 'Equivalence')}
+                </button>
+              </div>
+            )}
+            {['stream', 'properties', 'paths'].includes(screen) && (
+              <button
+                className="example-switch"
+                onClick={() => fresh(screen === 'paths' ? 'pwm' : 'stream', screen)}
+              >
+                <PanelRightOpen />
+                {t('打开示例工程', 'Load demo')}
+              </button>
+            )}
+            {screen !== 'verify' &&
+              screen !== 'stream' &&
+              screen !== 'paths' &&
+              screen !== 'properties' && <small>{p.name}</small>}
+          </div>
+        )}
         {saved === 'conflict' && (
           <div className="notice conflict" role="alert">
             <AlertCircle />
@@ -851,7 +1045,7 @@ function Lab({
         )}
         {(message ||
           stale ||
-          (!file?.signature && file && (view || screen === 'verify' || screen === 'protocols'))) && (
+          (!file?.signature && file && !['paths', 'hardware', 'synthesis'].includes(screen))) && (
           <div className={'notice' + (message ? ' failed' : '')}>
             <AlertCircle />
             {message ||
@@ -888,11 +1082,26 @@ function Lab({
           </div>
         )}
         <div
+          style={vars}
           className={'work-grid ' + (screen === 'design' ? 'design-grid' : 'wave-grid')}
           hidden={!view}
         >
+          {screen === 'design' && file && splitters}
           <div className="editor-area" hidden={screen !== 'design'}>
             <Editor
+              probe={inspect}
+              watches={
+                file && (
+                  <Watch
+                    t={t}
+                    trace={file.trace}
+                    stale={stale}
+                    clock={clock}
+                    inspect={inspect}
+                    {...watches}
+                  />
+                )
+              }
               {...{ p, t, patch, jump, diagnostics, go, notify }}
               settings={() => dialog('settings')}
             />
@@ -936,13 +1145,37 @@ function Lab({
             {file && p.checks.length > 0 && (
               <button
                 className={counts === p.checks.length ? 'passed' : 'failed'}
-                onClick={() => show('verify')}
+                onClick={() => {
+                  viewProof(false)
+                  show('verify')
+                }}
               >
                 <TestTube2 />
                 {counts}/{p.checks.length}
               </button>
             )}
+            {stream && !!stream.errors.length && !stale && file?.signature && (
+              <button
+                className="d-reduce-link"
+                title={t('自动缩减失败激励', 'Reduce the failing input')}
+                onClick={() => show('reducer')}
+              >
+                <ListMinus />
+                {t('缩减激励', 'Reduce')}
+              </button>
+            )}
             <span>{file?.name}</span>
+            {file && (
+              <button
+                onClick={() => (probe ? setProbe(undefined) : inspect(''))}
+                aria-pressed={!!probe}
+                data-testid="probe"
+                title={t('Alt + 单击代码中的信号', 'Alt + click a signal in source')}
+              >
+                <ScanLine />
+                {t('探针', 'Probe')}
+              </button>
+            )}
             {file && (
               <button
                 onClick={exportWave}
@@ -963,6 +1196,7 @@ function Lab({
           </div>
           {file && (
             <Workspace
+              captures={history.filter((item) => item !== file)}
               file={file}
               key={file.id}
               t={t}
@@ -974,6 +1208,32 @@ function Lab({
               initialTime={file.time}
               initialMode={file.signature ? p.mode : undefined}
               onCursor={cursor}
+              stream={stream}
+              pinpoint={pin}
+              side={
+                screen === 'design' && probe
+                  ? (now, seek) => (
+                      <ProbePanel
+                        {...watches}
+                        {...{ trace: file.trace, t, now, seek, probe }}
+                        pin={(id) => pinSignal({ id })}
+                        close={() => setProbe(undefined)}
+                      />
+                    )
+                  : stream
+                    ? (now, seek) => (
+                        <StreamMonitor
+                          {...{ t, now, seek, stale }}
+                          report={stream}
+                          trace={file.trace}
+                          open={() => show('stream')}
+                          explore={() => inspect('')}
+                          inject={variant && !busy && !stale && file.signature ? inject : undefined}
+                          fault={variant === 'fault'}
+                        />
+                      )
+                    : undefined
+              }
               seekTo={seekTo}
               live={
                 showInput && !busy
@@ -1028,7 +1288,45 @@ function Lab({
             </div>
           }
         >
-          {screen === 'verify' && (
+          {(screen === 'properties' || mounted.has('properties')) && (
+            <div hidden={screen !== 'properties'}>
+              <Properties {...{ p, t, stale }} trace={file?.trace} seek={updateTime} />
+            </div>
+          )}
+          {(screen === 'reducer' || mounted.has('reducer')) && (
+            <div hidden={screen !== 'reducer'}>
+              <Reducer
+                {...{ p, t, restore }}
+                stale={stale || !!busy}
+                trace={file?.signature && file.ok ? file.trace : undefined}
+                inject={
+                  variant === 'clean' && file?.signature && file.ok && !busy && !stale
+                    ? inject
+                    : undefined
+                }
+              />
+            </div>
+          )}
+          {(screen === 'paths' || mounted.has('paths')) && (
+            <div hidden={screen !== 'paths'}>
+              <Paths {...{ p, t, go }} />
+            </div>
+          )}
+          {screen === 'stream' && (
+            <Stream
+              {...{ p, t, stale, go }}
+              trace={file?.trace}
+              busy={!!busy}
+              seek={updateTime}
+              apply={(files) => {
+                if (!busy) {
+                  patch({ files })
+                  void run({ ...p, files })
+                }
+              }}
+            />
+          )}
+          {screen === 'verify' && proof && (
             <div className="proof-slot">
               <Formal
                 p={p}
@@ -1049,7 +1347,7 @@ function Lab({
                         )
                       }
                 }
-                example={() => fresh('equiv')}
+                example={() => fresh('equiv', 'verify')}
               />
             </div>
           )}
@@ -1085,7 +1383,7 @@ function Lab({
             </div>
           )}
           {file && screen === 'protocols' && <Protocols t={t} trace={file.trace} onSeek={updateTime} />}
-          {!file && ['protocols', 'verify'].includes(screen) && (
+          {!file && (screen === 'protocols' || (screen === 'verify' && !proof)) && (
             <section className="panel empty-screen">
               <Activity />
               <h2>{t('请先运行仿真或导入 VCD', 'Run simulation or import VCD first')}</h2>
@@ -1093,9 +1391,14 @@ function Lab({
           )}
         </Suspense>
         <div className="local">
+          <span className="engine-dot"></span>
           <ShieldCheck />
           {t('浏览器本地运行', 'In-browser')} · Icarus Verilog 12
-          <span>
+          <span className="context-signals">
+            {file &&
+              file.trace.signals.length + ' ' + t('信号', 'signals') + '  ·  ' + file.trace.timescale}
+          </span>
+          <span className="context-target">
             {p.top} / {p.bench}
           </span>
           {import.meta.env.PROD && (

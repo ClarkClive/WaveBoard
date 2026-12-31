@@ -5,4 +5,5 @@ import { video } from './video.ts'
 
 import { pulseLab } from '../pulse/index.ts'
 import { formalLab } from '../formal/index.ts'
-export const labs = [...core, ...advanced, ...serial, ...video, pulseLab, formalLab]
+import { streamLab } from '../stream/index.ts'
+export const labs = [...core, ...advanced, ...serial, ...video, pulseLab, formalLab, streamLab]

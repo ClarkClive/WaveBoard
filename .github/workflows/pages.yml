@@ -26,6 +26,12 @@ jobs:
       - run: npm test
       - run: npm run capture -- --check
       - run: npm run wb -- run --all --synth
+      - name: Verify AXI transfers, temporal rules, generic paths and a minimized fault
+        run: |
+          npm run wb -- stream stream --out .local/stream
+          npm run wb -- properties fifo --out .local/properties
+          npm run wb -- paths pwm --out .local/paths
+          npm run wb -- reduce stream --fault --out .local/reduced
       - run: npm run build
       - run: npm run test:e2e
         env:
