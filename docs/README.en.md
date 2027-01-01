@@ -1,121 +1,128 @@
-# WaveBoard
+<h1 align="center"><img src="../public/waveboard.svg" width="34" alt=""> WaveBoard</h1>
 
-[Studio](https://clarkclive.github.io/WaveBoard/?view=studio) · [Playground](https://clarkclive.github.io/WaveBoard/?view=learn) · [AXI4-Stream example](https://clarkclive.github.io/WaveBoard/?lab=stream) · [Project library](https://clarkclive.github.io/WaveBoard/?view=library) · [Portable download](https://clarkclive.github.io/WaveBoard/WaveBoard-Studio.zip) · [中文](../README.md)
+<p align="center"><strong>An FPGA workbench in your browser.</strong> Trace a pixel back to the Verilog that drew it.</p>
 
-[![Choose FPGA Studio or the circuit playground](workspaces-en.png)](https://clarkclive.github.io/WaveBoard/?view=home)
+<p align="center">
+  <a href="https://clarkclive.github.io/WaveBoard/?scene=0,1,16,14"><strong>Light the coast</strong></a> ·
+  <a href="https://clarkclive.github.io/WaveBoard/?view=studio">Studio</a> ·
+  <a href="https://clarkclive.github.io/WaveBoard/?view=learn">Playground</a> ·
+  <a href="../README.md">中文</a>
+</p>
 
-WaveBoard runs Icarus Verilog and Yosys locally in WebAssembly. Choose a workspace, or opt in to opening your favorite on future visits. Click the WaveBoard mark to switch. Use **EN** on the start page or **More actions → English** in Studio to change languages.
+<p align="center">
+  <a href="https://clarkclive.github.io/WaveBoard/?scene=0,1,16,14">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="demos/harbor-en.png">
+      <img src="demos/harbor-en.gif" width="100%" alt="Turn on the lighthouse, sample pixel (66, 23) and trace it to beacon.v and the RGB signals at 130665 ns">
+    </picture>
+  </a>
+</p>
 
-## Learn with a circuit you can take apart
+[**Open the harbor**](https://clarkclive.github.io/WaveBoard/?scene=0,1,16,14). Flip `SW0` and `KEY0`, pick a pixel in the beam and choose **Open circuit**. The preview uses frames captured from RTL. Studio runs a fresh simulation and jumps to your pixel. [Go straight to the sample in the demo](https://clarkclive.github.io/WaveBoard/?lab=video&scene=3,2,66,23) to see `12'hfec` on line 17 of `beacon.v` appear as `F`, `E` and `C` on the three RGB channels.
 
-Try [Eight lights](https://clarkclive.github.io/WaveBoard/?view=learn&game=bits) to see how 4 and 1 encode 5. Wire up a light sensor in [Beacon Circuit](https://clarkclive.github.io/WaveBoard/?view=learn&game=beacon) or step through rising edges in [Clock Courier](https://clarkclive.github.io/WaveBoard/?view=learn&game=courier). Each has six levels. [Firefly Crossing](https://clarkclive.github.io/WaveBoard/?view=learn&game=crossing) adds four state machine puzzles. Edit a controller, replay a shortest failing input and check every reachable controller/reference state pair. [See how the checks work](crossing.md#english). Icarus checks your circuit and inputs. Open a solved level as a separate Studio project and change the Verilog to see what happens.
+[WaveBoard](https://clarkclive.github.io/WaveBoard/?view=home) runs **Icarus Verilog** and **Yosys** locally via WebAssembly. No sign-up or toolchain installation is required. Click any demo to open the experiment or [download the offline ZIP](https://clarkclive.github.io/WaveBoard/WaveBoard-Studio.zip). For English, use the language switch in the header or **More actions → English** in Studio.
 
-[![Beginner games and interactive labs](playground.png)](https://clarkclive.github.io/WaveBoard/?view=learn)
+## All 24 transfers arrived. Why are four values wrong?
 
-## Find a long stall or an unstable payload
+[Open the AXI4-Stream pipeline](https://clarkclive.github.io/WaveBoard/?lab=stream). Wait for **6/6**, then inject a fault. The transfer count stays the same, but beat 02 delivers `A103` instead of `A102`. In **Waves**, compare against the previous run and jump to the first difference.
 
-[Open the trace trigger](https://clarkclive.github.io/WaveBoard/?lab=stream&tool=trigger). Four out of five stalls resolve within three clock cycles. Select the timeout at 235 ns. Its window ends at 265 ns, and the handshake arrives at 275 ns. Widen the window to four cycles and all five match. A long wait alone is legal in this example. To find a data stability problem, [load the blocked data change preset](triggers.md#english) and inject the fault in Design. It finds four changes, the first between 65 and 75 ns.
+<p align="center">
+  <a href="https://clarkclive.github.io/WaveBoard/?lab=stream">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="demos/stream-en.png">
+      <img src="demos/stream-en.gif" width="100%" alt="Break a register enable, compare two simulations and find an overwrite at 65 ns while the receiver is stalled">
+    </picture>
+  </a>
+</p>
 
-[![Scan a trace and inspect matching windows](trigger.png)](triggers.md#english)
+The output changes prematurely at **65 ns**. The stability check fails at **75 ns**. The receiver accepts the corrupted beat at **95 ns**. The [transaction ledger](stream.md#english), [clocked checks](properties.md) and [waveform comparison](waveforms.md#english) let you examine the same failure from each of these angles.
 
-Export a selected interval as an [annotated SVG, PNG or digital VCD](clip.md#english). To move the entire project to a different browser, click the project name and [create a backup](backup.md#english). An unencrypted `.wbbackup` includes the current files, named snapshots and saved waveform references. Save regression reports separately. Inspect a backup before restoring it as an independent copy.
+<details>
+<summary>Reduce eleven stall cycles to one</summary>
 
-## Repeat a failure from the exact sources and seed
+Keep the fault in place and run the [stimulus reducer](reducer.md) under Verify. A single stall at 65 ns still reproduces the failure at 75 ns. Removing that stall makes it disappear. Export the resulting project or debug a separate copy.
 
-[Run the original PCM meter](https://clarkclive.github.io/WaveBoard/?view=studio&tool=regression) with the default 16 seeds and 96 cycles. Seeds 5, 7 and 15 expose the same signed corner case. At 296 ns on seed 5, −128 produces `0x80` where the saturated magnitude should be `0x7f`. Export the case or replay it in a separate project. Choose the fixed version and repeat the sweep to see all three cases recover. The [testbench contract](regression.md) also works with your projects. A passing batch covers only the inputs tested.
+The reducer checks every remaining single deletion. This establishes a `1-minimal` result. A smaller combination may still exist.
 
-To keep a known-good waveform across sessions, choose **Traces** in Design and save a named baseline. Run the edited project, compare against the saved capture and jump to the first difference. Matching requires the same time resolution and end time. Check which displayed signals matched before drawing conclusions.
+</details>
 
-Use **Ctrl / ⌘ + Shift + F** to search across files and jump to a line. Change font size, line spacing, wrapping and paper or dark colors in **More actions → Editor appearance**. Focus the editor with its expand icon and press **Esc** to return.
+## The light is red. Why is the crossing gate still open?
 
-[![Source editor, live transfer monitor and waveform](studio-en.png)](https://clarkclive.github.io/WaveBoard/?lab=stream)
+[Take the first shift at Firefly Crossing](https://clarkclive.github.io/WaveBoard/?view=learn&game=crossing). Run the check before editing anything. Replay the shortest input that breaks the controller, fix the state table and watch the train pass. Open your solution in Studio to see the Verilog.
 
-## 24 beats in. 24 beats out. Four are wrong.
+<p align="center">
+  <a href="https://clarkclive.github.io/WaveBoard/?view=learn&amp;game=crossing">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="demos/crossing-en.png">
+      <img src="demos/crossing-en.gif" width="100%" alt="Replay the shortest failing input, change the gate action, step the controller and verify all four transitions with Icarus">
+    </picture>
+  </a>
+</p>
 
-1. [Open a fresh two-stage pipeline](https://clarkclive.github.io/WaveBoard/?lab=stream). Wait for **6/6**, then inject the fault from the monitor in Design. WaveBoard changes a register enable in `axis_pipe.v` and reruns Icarus. Both versions still deliver four packets.
-2. In **Waves**, compare the trace with the preceding run. The first divergence starts at **65 ns**. Under backpressure, `m_data` becomes `0xA103` before the receiver has accepted `0xA102`.
-3. Inspect the first failed data stability check. The rising edge at **75 ns** is checked against the value sampled at **74 ns**, one VCD tick earlier. The receiver accepts the wrong beat at **95 ns**.
-4. Run the reducer. Five simulations reduce eleven stall cycles to just one, at **65 ns**. Removing that last stall loses the original failure. Download the replayable project or restore the original gate in Design and simulate again.
+The [Circuit Playground](https://clarkclive.github.io/WaveBoard/?view=learn) turns your choices into Verilog and a testbench for each of its **16 levels**. Icarus checks the result. New to binary? Try making 5 with [Eight Lights](https://clarkclive.github.io/WaveBoard/?view=learn&game=bits).
 
-[![The four differing intervals on m_data and a full trace activity histogram](compare.png)](waveforms.md#english)
+| Play | Your task | How it works |
+| --- | --- | --- |
+| [Beacon Circuit](https://clarkclive.github.io/WaveBoard/?view=learn&game=beacon) · 6 levels | The daylight sensor reads 0 at night. Can you turn the lamp on? | [Gates and truth tables](beacon.md#english) |
+| [Clock Courier](https://clarkclive.github.io/WaveBoard/?view=learn&game=courier) · 6 levels | Dispatch a parcel so it arrives on the right clock edge. | [Registers, enables and resets](courier.md#english) |
+| [Firefly Crossing](https://clarkclive.github.io/WaveBoard/?view=learn&game=crossing) · 4 levels | Keep the gate down until the crossing has been clear for two ticks. | [State machines and counterexamples](crossing.md#english) |
 
-The [stream analyzer](stream.md#english) covers a single-clock, in-order ready/valid profile with data and LAST. [Temporal checks](properties.md) use a small clocked rule language. [Reduction](reducer.md) checks each remaining single deletion and reports incomplete searches separately. It makes no global minimum claim. [Generic logic paths](paths.md) expose logic depth and fanout with source links. Use the FPGA vendor's timing model to evaluate delay and clock frequency.
+## Four checks pass. Is the adder correct?
 
-## Start with something you can see or hear
+[Check the saturating adder](https://clarkclive.github.io/WaveBoard/?lab=equiv&focus=feature). It passes the four examples, but the Yosys SAT solver finds `248 + 8`. At exactly 256 the output should saturate to 255. The circuit returns 0.
 
-- Flip KEY0 on the [VGA demo](https://clarkclive.github.io/WaveBoard/?view=explore) and pick a lit pixel. Enter the circuit to simulate the selected inputs and see that pixel on the waveform. The preview uses twelve frames captured from RTL. The build checks every pixel against a fresh simulation.
-- On [Pulse](https://clarkclive.github.io/WaveBoard/?lab=pulse), add a kick at step 02 and apply your edit. Play the new rhythm, inspect the trigger at 65 ns or share your pattern. The link carries the 16 words and tempo. The receiver runs the built-in RTL locally.
-- Take a [debug challenge](https://clarkclive.github.io/WaveBoard/?challenge=carry). The first failure is at 60 ns. Repair the design and rerun the fixed testbench. All six challenges track progress locally.
+<p align="center">
+  <a href="https://clarkclive.github.io/WaveBoard/?lab=equiv&amp;focus=feature">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="demos/proof-en.png">
+      <img src="demos/proof-en.gif" width="100%" alt="Replay a SAT counterexample in Icarus, fix the comparison and verify equal outputs for all 4,096 binary inputs">
+    </picture>
+  </a>
+</p>
 
-## Can four passing checks miss a bug?
+Replay the counterexample. Icarus reproduces the mismatch at **10 ns**. In `sat_add.v` change `sum > 9'd256` to `sum >= 9'd256`, rerun the simulation and repeat the proof. Both combinational designs now agree on all **4,096 binary inputs**. [See the proof model and its limits](formal.md#english).
 
-Open the [saturating adder](https://clarkclive.github.io/WaveBoard/?lab=equiv&focus=feature). All four waveform checks pass. Compare the two modules with Yosys SAT. When the sum is 256, the reference returns 255 while the candidate returns 0. Replay the counterexample in Icarus and see the 10 ns check fail. In `sat_add.v`, change `sum > 9'd256` to `sum >= 9'd256` and verify again.
+## Pull 30 ns out of a long waveform
 
-Equivalence covers all 4,096 binary inputs to this specific combinational design. The tool rejects unsupported cells and sequential state. See [model and limits](formal.md#english).
+[Open the trace trigger](https://clarkclive.github.io/WaveBoard/?lab=stream&tool=trigger) and select the timeout. The wait starts at 235 ns. The three-cycle window closes at 265 ns. The handshake arrives at 275 ns. Extend the window to four cycles and all five stalls match. The receiver may pause in this example, so exceeding the chosen window alone is legal.
 
-## Try a timing experiment
+<p align="center">
+  <a href="https://clarkclive.github.io/WaveBoard/?lab=stream&amp;tool=trigger">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="demos/clip-en.png">
+      <img src="demos/clip-en.gif" width="100%" alt="Select a timeout, mark 235 and 265 ns, annotate the waveform and export a dark SVG timing diagram">
+    </picture>
+  </a>
+</p>
 
-1. [Open Orbit](https://clarkclive.github.io/WaveBoard/?lab=orbit). Wait for the six passing checks. In **Verify**, pin the current trace as the baseline.
-2. Return to **Design**. Click the time readout, enter `0` and press Enter. Flip **SW0**. WaveBoard records a bus change at tick zero and reruns the testbench.
-3. Select `tb.led` in **Verify → Trace diff**. The cursor jumps to **5 ns**, the first rising clock edge. The switch changed immediately, but the register sampled it on this edge.
-4. Use **Undo input** to restore the original timeline.
+[Save the trigger](triggers.md#english) to repeat the search after your next change. [Export an annotated SVG or PNG](clip.md#english) for a bug report, or send just the relevant signals as a VCD clip for a teammate to open in the [waveform viewer](https://clarkclive.github.io/WaveBoard/?view=scope).
 
-## Thirteen editable projects
+## Choose a project
 
-| Launch a copy | What to try |
+The [library](https://clarkclive.github.io/WaveBoard/?view=library) has **13 editable templates** and [six debugging challenges](https://clarkclive.github.io/WaveBoard/?view=challenges). Each template opens as a separate copy. [Studio](https://clarkclive.github.io/WaveBoard/?view=studio) resumes your last project. The [lab manual](labs.md) includes expected results before and after each edit.
+
+| Topic | Open an experiment |
 | --- | --- |
-| [Elastic pipeline](https://clarkclive.github.io/WaveBoard/?lab=stream&tool=stream) | Follow transfer 02 through a stall. Compare the two interfaces, then inject a register overwrite. |
-| [Ring counter](https://clarkclive.github.io/WaveBoard/?lab=orbit) | Reverse direction with SW7 and pause with KEY0. |
-| [PWM](https://clarkclive.github.io/WaveBoard/?lab=pwm) | Measure two duty cycles at the same frequency. |
-| [ALU](https://clarkclive.github.io/WaveBoard/?lab=alu) | Run a batch of test vectors and replay a mismatch. |
-| [Traffic controller](https://clarkclive.github.io/WaveBoard/?lab=fsm) | Compare a timed transition with a pedestrian request. |
-| [Tiny CPU](https://clarkclive.github.io/WaveBoard/?lab=cpu) | Edit assembly, inspect ROM bytes and follow a taken branch in the RTL trace. |
-| [UART](https://clarkclive.github.io/WaveBoard/?lab=uart) | Decode `A5` and `3C`, jump from a byte to its start bit and export CSV. |
-| [FIFO](https://clarkclive.github.io/WaveBoard/?lab=fifo) | Examine simultaneous reads and writes in a four-entry queue. |
-| [SPI](https://clarkclive.github.io/WaveBoard/?lab=spi) | Change bit order, phase and polarity. Inspect both directions. |
-| [I²C](https://clarkclive.github.io/WaveBoard/?lab=i2c) | Compare ACK and NACK at seven-bit address `0x50`. |
-| [Beacon Bay](https://clarkclive.github.io/WaveBoard/?lab=video) | Reconstruct three 96 × 54 frames from the pixel clock, sync signals and RGB444. |
-| [Pulse](https://clarkclive.github.io/WaveBoard/?lab=pulse) | Write the score ROM, render a six-track bar from the VCD and save a WAV. [Guide](pulse.md#pulse-in-english) |
-| [Limit](https://clarkclive.github.io/WaveBoard/?lab=equiv) | Find a counterexample, reproduce it and check a repair. |
-
-[![An RTL-generated night scene](harbor.png)](https://clarkclive.github.io/WaveBoard/?lab=video)
+| Switches and control | [Ring counter](https://clarkclive.github.io/WaveBoard/?lab=orbit) · [PWM](https://clarkclive.github.io/WaveBoard/?lab=pwm) · [Traffic controller](https://clarkclive.github.io/WaveBoard/?lab=fsm) |
+| Arithmetic and data flow | [Tiny CPU](https://clarkclive.github.io/WaveBoard/?lab=cpu&focus=feature) · [ALU](https://clarkclive.github.io/WaveBoard/?lab=alu) · [Saturating adder](https://clarkclive.github.io/WaveBoard/?lab=equiv&focus=feature) · [FIFO](https://clarkclive.github.io/WaveBoard/?lab=fifo) · [AXI4-Stream](https://clarkclive.github.io/WaveBoard/?lab=stream) |
+| Serial protocols | [UART](https://clarkclive.github.io/WaveBoard/?lab=uart) · [SPI](https://clarkclive.github.io/WaveBoard/?lab=spi) · [I²C](https://clarkclive.github.io/WaveBoard/?lab=i2c) |
+| Video and audio | [VGA](https://clarkclive.github.io/WaveBoard/?lab=video) · [Pulse sequencer](https://clarkclive.github.io/WaveBoard/?lab=pulse) |
 
 ## Bring your own design
 
-[![Ring counter with its virtual board and waveform](board.png)](https://clarkclive.github.io/WaveBoard/?lab=orbit)
+1. **Simulate.** Click the project name to import HDL files or a project ZIP. Set the design and simulation tops. Use `Ctrl / ⌘ + Enter` to run. Hold `Alt` and click a signal in the editor to probe it. [Project guide](workflow.md)
+2. **Save a good run.** Use [snapshots](revisions.md) for source files and [named baselines](golden.md) for traces. Compare both after a change.
+3. **Replay a failure.** [Seeded regression](https://clarkclive.github.io/WaveBoard/?view=studio&tool=regression) saves each seed and the exact sources. Seed 5 in the original PCM meter exposes a signed corner case at 296 ns for −128. Run the fixed version with the same 16 seeds. All three failing cases recover. [Testbench contract](regression.md)
+4. **Inspect the design.** Explore a [Yosys schematic](synthesis.png) and [logic paths](paths.md#english), check QSF or CSV pin assignments and export a Quartus project with optional SDC constraints.
 
-- **Design** accepts HDL files and project ZIPs. Assign each file a role and set separate synthesis and simulation tops. Generate a testbench for simple fixed-width ANSI ports or write one with `$dumpfile` and `$dumpvars`. Press **Ctrl / ⌘ + Enter** to simulate.
-- **Probes** open from the editor with **Alt + click** or **Alt + Enter**. Choose the exact hierarchical path, watch its value and jump to changes. Use arrow keys on a focused splitter to resize a panel, or Home to restore its default.
-- **Waves** supports hierarchical search, per-signal radix, value and edge search, unknown states, measurements and virtual pin remapping. Dropping an external VCD enables read-only playback.
-- **Verify** checks values, transitions, stability and X/Z states. Compare each signal’s first mismatch against a baseline. A testbench using `wb_stim.vh` and a 1 ns timescale also supports up to 64 independent test vectors. Each row is `SW hex, KEY hex, optional expected value`. Expectations use decimal, `0x` or `0b` with `?` for wildcard bits.
-- **Protocols** decodes UART, SPI and seven-bit I²C. Filter rows, inspect a packet in context and export CSV.
-- **Synthesis** builds a hierarchical RTL netlist in Yosys. Explore the schematic, trace cells back to source and export JSON.
-- **Hardware** imports literal locations from QSF or CSV, finds duplicate assignments and exports Quartus project files with optional clock constraints. Check the actual part, pins, clock, I/O standards and board schematic. Run device mapping, place and route, timing analysis and programming in vendor software.
+**Projects live in the current browser profile and origin.** Before switching computers or moving offline, [back up your project](backup.md#english) with its snapshots and named traces. The `.wbbackup` file is unencrypted. Save regression reports separately. For a single reproducible simulation, share a [review bundle](review.md#english).
 
-[![RTL schematic from Yosys](synthesis.png)](synthesis.png)
+## Offline use and local development
 
-## Keep your work and reproduce a run
+- **[Portable Studio](https://clarkclive.github.io/WaveBoard/WaveBoard-Studio.zip)** includes both engines. Extract the ZIP, run `node start.mjs` with Node.js 24 and open `http://127.0.0.1:4178/`. No npm install is required.
+- **[Single-file viewer](https://clarkclive.github.io/WaveBoard/WaveBoard.html)** opens directly from disk. Use it for offline VCD playback and [four recorded examples](examples.md#english).
 
-Use **Ctrl / ⌘ + K** to find a file, command or lab. Save a named snapshot before editing. Compare code and stimulus changes, then recover either version as a new project. A conflicting edit in another tab prompts you to save a separate copy.
-
-After simulation, export a [review bundle](review.md#english) to include the project, VCD, assertions, logs and printable report. The inspector checks archive consistency without running the design. Digests do not establish authorship. Review third-party code before running it. The CLI can rerun Icarus and compare digital traces.
-
-```sh
-npm run wb -- replay review.zip --out .local/replay
-npm run wb -- prove equiv sat_ref sat_add --out .local/proof
-```
-
-The second example uses the deliberately faulty lab and should exit with code 1. A successful proof returns 0. A tool or input error returns 2.
-
-## Offline and local use
-
-The [portable ZIP](https://clarkclive.github.io/WaveBoard/WaveBoard-Studio.zip) includes the simulation and synthesis engines. Extract it and run `node start.mjs` using Node.js 24. Open `http://127.0.0.1:4178/`. No npm install is needed. Links for sharing scenes and patterns are generated locally and point to the public demo. For VCD playback alone, save and open the [standalone HTML viewer](https://clarkclive.github.io/WaveBoard/WaveBoard.html). It includes [four recorded examples](examples.md#english).
-
-Projects live in the current browser profile and origin. Export project ZIPs before clearing storage or switching hosts. Recent traces are session-only. Named waveform baselines (4 per project, 32 MiB total) and regression history (up to 12 batches, 16 MiB total) persist locally outside the project ZIP. Export any required VCD files and test cases separately. The ZIP format supports up to 64 source/data files and 2 MiB of source text. The VCD limit is 32 MiB. Large jobs may exhaust memory before output limits are checked. Review third-party projects before running them.
-
-## Build and automate
-
-Use Node.js 24. The browser and CLI share a simulator, VCD reader, checks and vector runner.
+To build from source, install Git and Node.js 24.
 
 ```sh
 git clone https://github.com/ClarkClive/WaveBoard.git
@@ -124,23 +131,28 @@ npm ci
 npm run dev
 ```
 
+<details>
+<summary>Run simulation, synthesis and regression from the command line</summary>
+
 ```sh
-npm run regress -- demo --fixed --out .local/pcm-check
-npm run wb -- stream stream --out .local/stream
-npm run wb -- properties fifo --out .local/properties
-npm run wb -- reduce stream --fault --out .local/reduced
-npm run wb -- paths pwm --out .local/paths
 npm run wb -- run --all --synth
 npm run wb -- export uart --out .local/labs
 npm run wb -- run .local/labs/uart.zip --synth --out .local/reports
-npm test
-npm run build
-npx playwright install chromium
-npm run test:e2e
+npm run regress -- demo --fixed --out .local/pcm-check
+npm run wb -- stream stream --out .local/stream
+npm run wb -- properties fifo --out .local/properties
+npm run wb -- paths pwm --out .local/paths
+npm run wb -- reduce stream --fault --out .local/reduced
 ```
 
-See the [CLI guide](cli.md#english) for exit codes, formats and replay options. The project command writes a VCD, JSON report, logs and optional netlist under `.local/reports/project/`. A failed assertion or vector sets a nonzero exit code. The [workflow](../.github/workflows/pages.yml) runs all labs, the test suite and browser checks before deploying.
+The [CLI guide](cli.md#english) documents report formats, exit codes, equivalence proofs and replay. [GitHub Actions](../.github/workflows/pages.yml) runs the tests, checks the VGA frames pixel by pixel, simulates and synthesizes all templates, reproduces and verifies the PCM fix, then builds and tests the portable ZIP.
 
-[Contribute an experiment](../CONTRIBUTING.md#english) · [Release notes](../CHANGELOG.md)
+</details>
 
-Original WaveBoard code is available under [MIT](../LICENSE). See [source downloads, build notes and licenses](third-party.md) for the bundled components.
+### Scope and limits
+
+Projects support up to 64 source and data files totaling 2 MiB. The VCD limit is 32 MiB. Icarus runs with `-g2012`. SystemVerilog support depends on the tool. Review third-party code before running it.
+
+The AXI4-Stream analyzer covers a single-clock, in-order subset. Temporal checks use a small custom rule language. Generic gate depth cannot predict device timing. Check your schematic and constraints, then use vendor tools for placement, routing, timing analysis and programming.
+
+[![Tests and deployment](https://github.com/ClarkClive/WaveBoard/actions/workflows/pages.yml/badge.svg)](https://github.com/ClarkClive/WaveBoard/actions/workflows/pages.yml)　[Contribute](../CONTRIBUTING.md#english) · [Release notes](../CHANGELOG.md) · [MIT license](../LICENSE) · [Third-party licenses and sources](third-party.md)
