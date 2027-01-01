@@ -85,6 +85,11 @@ import { Find } from './Find.tsx'
 import { Goldens } from '../golden/Goldens.tsx'
 import { clearGoldens, type GoldenCapture } from '../golden/store.ts'
 import { clearCampaigns } from '../regression/history.ts'
+import { ClipStudio } from '../clip/ClipStudio.tsx'
+import type { Segment } from '../clip/clip.ts'
+import { clearTriggerPresets } from '../trigger/presets.ts'
+const Trigger = lazy(() => import('../trigger/Trigger.tsx').then((m) => ({ default: m.Trigger })))
+const Backup = lazy(() => import('../backup/Backup.tsx').then((m) => ({ default: m.Backup })))
 const Regression = lazy(() =>
   import('../regression/Regression.tsx').then((m) => ({ default: m.Regression })),
 )
@@ -111,6 +116,7 @@ const nothing: Diagnostic[] = []
 type Overlay =
   | 'find'
   | 'reading'
+  | 'backup'
   | 'revisions'
   | 'review'
   | 'commands'
@@ -247,7 +253,12 @@ export default function Shell() {
         choose({
           id: selected.id,
           run: handoff || sameSample(selected) || streamMode(selected) === 'fault',
-          intent: params.get('panel') === 'projects' ? { panel: 'projects' } : { screen },
+          intent:
+            params.get('panel') === 'projects'
+              ? { panel: 'projects' }
+              : params.get('panel') === 'backup'
+                ? { panel: 'backup' }
+                : { screen },
         })
       }
       if (url.search || url.hash) history.replaceState(null, '', './?view=studio')
@@ -352,6 +363,7 @@ export default function Shell() {
     if (id !== active?.id)
       void removeProject(id).then(
         () => {
+          clearTriggerPresets(id)
           void clearGoldens(id).catch(() => report('error'))
           void clearCampaigns(id).catch(() => report('error'))
           void clearSnapshots(id).catch(() => report('error'))
@@ -436,7 +448,7 @@ function Lab({
   const [screen, show] = useState<Screen>(intent?.screen ?? 'design')
   const [mounted, keep] = useState<Set<Screen>>(() => new Set())
   useEffect(() => {
-    if (['properties', 'paths', 'reducer', 'regression'].includes(screen))
+    if (['properties', 'paths', 'reducer', 'regression', 'trigger'].includes(screen))
       keep((prev) => (prev.has(screen) ? prev : new Set([...prev, screen])))
     window.scrollTo(0, 0)
     if (screen === 'synthesis') synth(true)
@@ -451,6 +463,7 @@ function Lab({
   const [busy, start] = useState<'compile' | 'run' | 'read'>()
   const [result, finish] = useState<RunResult & { signature: string }>()
   const [file, load] = useState<RecordFile>()
+  const [clip, setClip] = useState<Segment>()
   const [golden, pickGolden] = useState<GoldenCapture>()
   const [history, record] = useState<RecordFile[]>([])
   const [jump, focus] = useState<Jump>()
@@ -748,6 +761,11 @@ function Lab({
     add(['版本快照', 'Snapshots'], () => dialog('revisions'), 'compare history diff')
     add(['复现包', 'Review bundle'], () => dialog('review'), 'export report zip')
     add(['保存工程', 'Save project'], () => void save(), '', 'Ctrl S')
+    add(
+      ['工程备份与迁移', 'Project backup'],
+      () => dialog('backup'),
+      '备份 迁移 restore import snapshots baseline',
+    )
     add(['工程与实验库', 'Projects and labs'], () => dialog('projects'), 'import zip')
     add(['工程配置', 'Project settings'], () => dialog('settings'))
     add(['排错挑战', 'Debug challenges'], () => {
@@ -1006,7 +1024,7 @@ function Lab({
                 </button>
               </div>
             )}
-            {['stream', 'properties', 'paths'].includes(screen) && (
+            {['stream', 'properties', 'paths', 'trigger'].includes(screen) && (
               <button
                 className="example-switch"
                 onClick={() => fresh(screen === 'paths' ? 'pwm' : 'stream', screen)}
@@ -1018,6 +1036,7 @@ function Lab({
             {screen !== 'verify' &&
               screen !== 'stream' &&
               screen !== 'paths' &&
+              screen !== 'trigger' &&
               screen !== 'properties' && <small>{p.name}</small>}
           </div>
         )}
@@ -1293,6 +1312,19 @@ function Lab({
             </div>
           }
         >
+          {(screen === 'trigger' || mounted.has('trigger')) && (
+            <div hidden={screen !== 'trigger'}>
+              <Trigger
+                t={t}
+                projectId={p.id}
+                trace={file?.trace}
+                seek={updateTime}
+                clip={(rows, start, end, time, mark) => {
+                  if (file) setClip({ rows, start, end, time, mark, trace: file.trace })
+                }}
+              />
+            </div>
+          )}
           {(screen === 'regression' || mounted.has('regression')) && (
             <div hidden={screen !== 'regression'}>
               <Regression p={p} t={t} busy={!!busy} open={(draft) => restore(draft)} />
@@ -1424,6 +1456,14 @@ function Lab({
           </div>
         )}
       </main>
+      {clip && <ClipStudio segment={clip} t={t} close={() => setClip(undefined)} />}
+      {overlay === 'backup' && (
+        <Dialog title={t('工程备份与迁移', 'Project backup')} close={close}>
+          <Suspense fallback={<p>Loading…</p>}>
+            <Backup {...{ p, t, projects }} open={(q) => select(q, false)} />
+          </Suspense>
+        </Dialog>
+      )}
       {overlay === 'commands' && (
         <Dialog title={t('命令面板', 'Commands')} close={close}>
           <Commands items={commands()} t={t} />
@@ -1490,7 +1530,13 @@ function Lab({
           </Suspense>
         </Dialog>
       )}
-      {overlay === 'projects' && <Projects {...{ p, select, remove, t, close, en }} all={projects} />}
+      {overlay === 'projects' && (
+        <Projects
+          {...{ p, select, remove, t, close, en }}
+          migrate={() => dialog('backup')}
+          all={projects}
+        />
+      )}
       {overlay === 'settings' && <Settings {...{ p, t, patch, close }} />}
       {overlay === 'find' && (
         <Dialog close={close} title={t('全工程查找', 'Find in project')}>

@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react'
 import Board from './Board.tsx'
+import { release } from './release.ts'
 import Waves from './Waves.tsx'
 import VgaView from './VgaView.tsx'
 import { Dialog, Examples, Guide, Picker, PinEditor } from './Dialogs.tsx'
@@ -109,15 +110,27 @@ export function Workspace({
     if (saved?.mapping)
       for (const k of parts) {
         const pin = saved.mapping[k]
-        if (pin && (!pin.id || (byId.get(pin.id)?.width ?? 0) > pin.offset)) initial[k] = pin
+        if (
+          pin &&
+          typeof pin.id === 'string' &&
+          typeof pin.invert === 'boolean' &&
+          Number.isSafeInteger(pin.offset) &&
+          pin.offset >= 0 &&
+          (!pin.id || (byId.get(pin.id)?.width ?? 0) > pin.offset)
+        )
+          initial[k] = pin
       }
     return initial
   })
   const defaultMode = initialMode ?? (demo && demo !== 'raster' ? 'time' : 'hex')
-  const [mode, setMode] = useState<Mode>(saved?.mode ?? defaultMode)
+  const [mode, setMode] = useState<Mode>(
+    saved && ['hex', 'dec', 'seg', 'time'].includes(saved.mode) ? saved.mode : defaultMode,
+  )
   const [visible, setVisible] = useState(() => {
-    const restored = saved?.visible?.filter((id) => byId.has(id))
-    return restored?.length ? restored : initialSignals(signals, demo)
+    const restored = Array.isArray(saved?.visible)
+      ? Array.from(new Set(saved.visible.filter((id) => byId.has(id)))).slice(0, 32)
+      : []
+    return restored.length ? restored : initialSignals(signals, demo)
   })
   useEffect(() => {
     if (!prefKey) return
@@ -187,7 +200,7 @@ export function Workspace({
     if (!active) return
     function key(e: KeyboardEvent) {
       if ((e.target as HTMLElement).isContentEditable || e.defaultPrevented) return
-      if (e.key === 'Escape' && !modal) {
+      if (e.key === 'Escape' && !modal && !document.querySelector('dialog[open]')) {
         setExpanded(undefined)
         return
       }
@@ -591,7 +604,7 @@ export default function App() {
         <div className="local">
           <ShieldCheck />
           {t('本地解析，文件不会上传', 'Local processing · files stay on your device')}
-          <span>WaveBoard 2.0 · Viewer</span>
+          <span>WaveBoard {release} · Viewer</span>
         </div>
       </main>
       {modal === 'examples' && (

@@ -18,19 +18,28 @@ import type { T } from '../model.ts'
 
 const Beacon = lazy(() => import('./beacon/Beacon.tsx').then((m) => ({ default: m.Beacon })))
 const Courier = lazy(() => import('./courier/Courier.tsx').then((m) => ({ default: m.Courier })))
+const Crossing = lazy(() => import('./crossing/Crossing.tsx').then((m) => ({ default: m.Crossing })))
+const CrossingArt = lazy(() => import('./crossing/Scene.tsx').then((m) => ({ default: m.CrossingArt })))
 const key = 'wb:academy:'
+const levelCount = (id: string) => (id === 'crossing' ? 4 : 6)
 const completed = (id: string) =>
-  Math.min(6, Math.max(0, Number.parseInt(setting(key + id) ?? '0') || 0))
+  Math.min(levelCount(id), Math.max(0, Number.parseInt(setting(key + id) ?? '0') || 0))
 
 function Bits({ t }: { t: T }) {
   const [value, set] = useState(0)
-  const [index, change] = useState(0)
+  const [index, change] = useState(() => completed('bits') % 6)
   const [hint, show] = useState(false)
   const targets = [5, 12, 42, 85, 160, 237]
   const target = targets[index],
     won = value === target
   return (
     <section className="bit-play">
+      <div className="bit-level" aria-label={t('练习进度', 'Practice progress')}>
+        {targets.map((_, i) => (
+          <i key={i} data-active={i <= index} />
+        ))}
+        <span>{index + 1} / 6</span>
+      </div>
       <h1>{t('八盏小灯', 'Eight lights')}</h1>
       <p>
         {t(
@@ -54,6 +63,7 @@ function Bits({ t }: { t: T }) {
               key={n}
               data-testid={'bit-' + n}
               aria-pressed={!!(value & n)}
+              aria-label={t('分值 ', 'Weight ') + n}
               onClick={() => {
                 const next = value ^ n
                 if (next === target) put(key + 'bits', String(Math.max(index + 1, completed('bits'))))
@@ -70,7 +80,9 @@ function Bits({ t }: { t: T }) {
           {won ? (
             <>
               <Check />
-              {t('正好！换一个数字试试。', 'Exactly right. Try another number.')}
+              {index === 5
+                ? t('六题都完成了！', 'All six solved!')
+                : t('正好！换一个数字试试。', 'Exactly right. Try another number.')}
             </>
           ) : hint ? (
             t('从最大的灯开始。', 'Start with the largest light. ') +
@@ -134,7 +146,20 @@ function Bits({ t }: { t: T }) {
   )
 }
 function Lobby({ t }: { t: T }) {
-  const total = completed('beacon') + completed('courier')
+  const [, rerender] = useState(0)
+  useEffect(() => {
+    const refresh = () => rerender((v) => v + 1)
+    function sync(event: StorageEvent) {
+      if (!event.key || event.key.startsWith(key)) refresh()
+    }
+    window.addEventListener('pageshow', refresh)
+    window.addEventListener('storage', sync)
+    return () => {
+      window.removeEventListener('pageshow', refresh)
+      window.removeEventListener('storage', sync)
+    }
+  }, [])
+  const total = completed('beacon') + completed('courier') + completed('crossing')
   const games = [
     {
       id: 'beacon',
@@ -149,6 +174,13 @@ function Lobby({ t }: { t: T }) {
       title: t('时钟快递', 'Clock Courier'),
       desc: t('跟着时钟的上升沿，把包裹准时送到终点。', 'Move your data one clock edge at a time.'),
       tag: t('时序逻辑', 'Flip-flops'),
+    },
+    {
+      id: 'crossing',
+      Art: CrossingArt,
+      title: t('萤火道口', 'Firefly Crossing'),
+      desc: t('编排道口信号，让列车安全通过森林。', 'Control gates and lights for a night train.'),
+      tag: t('有限状态机', 'State machines'),
     },
   ]
   const extras = [
@@ -187,9 +219,9 @@ function Lobby({ t }: { t: T }) {
         </div>
         <div className="learn-progress">
           <span>
-            {t('闯关进度', 'Progress')} <b>{total} / 12</b>
+            {t('闯关进度', 'Progress')} <b>{total} / 16</b>
           </span>
-          <progress value={total} max={12} />
+          <progress value={total} max={16} />
         </div>
       </div>
       <div className="learn-games">
@@ -201,19 +233,21 @@ function Lobby({ t }: { t: T }) {
             href={'./?view=learn&game=' + id}
           >
             <div className="ticket-illustration">
-              <Art />
+              <Suspense fallback={null}>
+                <Art />
+              </Suspense>
             </div>
             <div className="ticket-info">
               <div>
                 <small>{tag}</small>
                 <span>
-                  {completed(id)} / 6 {t('关', 'levels')}
+                  {completed(id)} / {levelCount(id)} {t('关', 'levels')}
                 </span>
               </div>
               <h2>{title}</h2>
               <p>{desc}</p>
               <b>
-                {completed(id) === 6
+                {completed(id) === levelCount(id)
                   ? t('再玩一次', 'Play again')
                   : completed(id) > 0
                     ? t('继续游戏', 'Continue')
@@ -241,8 +275,8 @@ function Lobby({ t }: { t: T }) {
       </div>
       <p className="learn-bottom">
         {t(
-          '两款闯关游戏都用 Icarus Verilog 检查电路。通关后，可以把你的设计带到专业工作台。',
-          'Both games verify circuits in Icarus Verilog. Open a solved design in Studio to explore its code and waveform.',
+          '闯关游戏使用 Icarus Verilog 检查电路。通关后，可以把你的设计带到专业工作台。',
+          'All three games verify circuits in Icarus Verilog. Open a solved design in Studio to explore its code and waveform.',
         )}
       </p>
     </>
@@ -252,7 +286,7 @@ export default function Learn() {
   const lang = useLanguage(),
     { t } = lang
   const id = new URL(location.href).searchParams.get('game')
-  const game = id === 'beacon' || id === 'courier' || id === 'bits' ? id : undefined
+  const game = id === 'beacon' || id === 'courier' || id === 'bits' || id === 'crossing' ? id : undefined
   const [error, warn] = useState(false)
   const pending = useRef(false)
   useEffect(() => {
@@ -261,12 +295,14 @@ export default function Learn() {
         ? t('点亮灯塔', 'Beacon Circuit')
         : game === 'courier'
           ? t('时钟快递', 'Clock Courier')
-          : game === 'bits'
-            ? t('八盏小灯', 'Eight lights')
-            : t('电路游乐场', 'Circuit playground')) + ' · WaveBoard'
+          : game === 'crossing'
+            ? t('萤火道口', 'Firefly Crossing')
+            : game === 'bits'
+              ? t('八盏小灯', 'Eight lights')
+              : t('电路游乐场', 'Circuit playground')) + ' · WaveBoard'
   }, [t, game])
   function finish(level: number) {
-    if (game && level >= 1 && level <= 6 && Number.isInteger(level)) {
+    if (game && level >= 1 && level <= levelCount(game) && Number.isInteger(level)) {
       if (!put(key + game, String(Math.max(completed(game), level)))) warn(true)
     }
   }
@@ -307,6 +343,8 @@ export default function Learn() {
             <Beacon {...props} />
           ) : game === 'courier' ? (
             <Courier {...props} />
+          ) : game === 'crossing' ? (
+            <Crossing {...props} />
           ) : game === 'bits' ? (
             <Bits t={t} />
           ) : (

@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   Box,
   ChartNoAxesCombined,
+  Crosshair,
   ChevronRight,
   CircuitBoard,
   CodeXml,
@@ -22,6 +23,7 @@ export type Screen =
   | 'design'
   | 'wave'
   | 'stream'
+  | 'trigger'
   | 'protocols'
   | 'verify'
   | 'properties'
@@ -34,6 +36,7 @@ export const titles = (t: T) => ({
   design: t('设计', 'Design'),
   wave: t('波形', 'Waves'),
   stream: t('数据流事务', 'Transactions'),
+  trigger: t('时序触发器', 'Trace triggers'),
   protocols: t('协议解码', 'Protocols'),
   verify: t('波形与等价验证', 'Assertions & equivalence'),
   properties: t('时序断言', 'Temporal checks'),
@@ -162,6 +165,7 @@ export function Rail({
       Icon: ChartNoAxesCombined,
       items: [
         ['stream', ArrowLeftRight, t('握手、阻塞与延迟', 'Handshakes, stalls and latency')],
+        ['trigger', Crosshair, t('按事件与等待周期筛选片段', 'Find events and latency windows')],
         ['protocols', Radio, 'UART, SPI, I²C'],
       ],
     },

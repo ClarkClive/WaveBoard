@@ -1,0 +1,129 @@
+.port-shell .first-guide {
+  background: white;
+  color: #162641;
+  border: none;
+  width: min(624px, 94vw);
+  border-radius: 22px;
+  box-shadow: 0 20px 80px #16386233;
+}
+.first-guide::backdrop {
+  background: #0b214768;
+  backdrop-filter: blur(5px);
+}
+.first-inner {
+  padding: 24px 28px 28px;
+}
+.first-head,
+.first-actions,
+.first-links {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: space-between;
+}
+.first-head b {
+  font-size: 18px;
+  letter-spacing: -0.3px;
+}
+.first-guide .first-inner :is(button, a) {
+  color: #485d7d;
+  border-radius: 10px;
+  min-height: 38px;
+  font-size: 14px;
+}
+.first-guide svg.lucide {
+  width: 17px;
+  height: 17px;
+}
+.first-guide .first-inner :is(button, a):hover {
+  background: #edf3fd;
+  color: #345d9c;
+}
+.first-links {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 4px;
+  gap: 4px;
+  background: #f1f5fb;
+  border-radius: 13px;
+  margin: 19px 0 25px;
+}
+.first-guide .first-links button {
+  padding: 6px 10px;
+  line-height: 1.3;
+}
+.first-guide .first-links button[aria-pressed='true'] {
+  color: #215bcc;
+  background: white;
+  box-shadow: 0 1px 5px #1f4a8f20;
+}
+.first-guide h2 {
+  font-size: 22px;
+  line-height: 1.5;
+  letter-spacing: -0.45px;
+  font-weight: 650;
+  margin-bottom: 16px;
+}
+.first-guide ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  display: grid;
+  gap: 14px;
+}
+.first-guide li {
+  display: grid;
+  align-items: start;
+  grid-template-columns: 26px 1fr;
+  gap: 12px;
+  font-size: 15px;
+  color: #3a506f;
+  line-height: 1.68;
+}
+.first-guide li span {
+  border-radius: 8px;
+  background: #eaf2ff;
+  color: #235db0;
+  display: grid;
+  place-items: center;
+  height: 26px;
+  font: 600 13px var(--mono);
+}
+.first-actions {
+  padding-top: 21px;
+  margin-top: 22px;
+  border-top: 1px solid #e1e9f5;
+  flex-wrap: wrap;
+}
+.first-guide .first-inner .first-actions .first-cta {
+  padding: 0 17px;
+  color: white;
+  margin-left: auto;
+  background: #2563cd;
+  font-weight: 580;
+  height: 41px;
+}
+.first-guide .first-inner .first-actions .first-cta:hover {
+  background: #154db1;
+}
+@media (max-width: 590px) {
+  .first-inner {
+    padding: 15px 17px 18px;
+  }
+  .first-guide h2 {
+    font-size: 19px;
+  }
+  .first-guide .first-inner .first-links button {
+    flex-direction: column;
+    padding: 10px 3px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .first-guide li {
+    font-size: 14px;
+  }
+  .first-guide .first-inner .first-actions a {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+}

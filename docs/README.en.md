@@ -8,9 +8,17 @@ WaveBoard runs Icarus Verilog and Yosys locally in WebAssembly. Choose a workspa
 
 ## Learn with a circuit you can take apart
 
-Try [Eight lights](https://clarkclive.github.io/WaveBoard/?view=learn&game=bits) to see how 4 and 1 encode 5. Wire up a light sensor in [Beacon Circuit](https://clarkclive.github.io/WaveBoard/?view=learn&game=beacon) or step through rising edges in [Clock Courier](https://clarkclive.github.io/WaveBoard/?view=learn&game=courier). Each game has six levels. Icarus checks your circuit and inputs. Open a solved level as a separate Studio project and change the Verilog to see what happens.
+Try [Eight lights](https://clarkclive.github.io/WaveBoard/?view=learn&game=bits) to see how 4 and 1 encode 5. Wire up a light sensor in [Beacon Circuit](https://clarkclive.github.io/WaveBoard/?view=learn&game=beacon) or step through rising edges in [Clock Courier](https://clarkclive.github.io/WaveBoard/?view=learn&game=courier). Each has six levels. [Firefly Crossing](https://clarkclive.github.io/WaveBoard/?view=learn&game=crossing) adds four state machine puzzles. Edit a controller, replay a shortest failing input and check every reachable controller/reference state pair. [See how the checks work](crossing.md#english). Icarus checks your circuit and inputs. Open a solved level as a separate Studio project and change the Verilog to see what happens.
 
 [![Beginner games and interactive labs](playground.png)](https://clarkclive.github.io/WaveBoard/?view=learn)
+
+## Find a long stall or an unstable payload
+
+[Open the trace trigger](https://clarkclive.github.io/WaveBoard/?lab=stream&tool=trigger). Four out of five stalls resolve within three clock cycles. Select the timeout at 235 ns. Its window ends at 265 ns, and the handshake arrives at 275 ns. Widen the window to four cycles and all five match. A long wait alone is legal in this example. To find a data stability problem, [load the blocked data change preset](triggers.md#english) and inject the fault in Design. It finds four changes, the first between 65 and 75 ns.
+
+[![Scan a trace and inspect matching windows](trigger.png)](triggers.md#english)
+
+Export a selected interval as an [annotated SVG, PNG or digital VCD](clip.md#english). To move the entire project to a different browser, click the project name and [create a backup](backup.md#english). An unencrypted `.wbbackup` includes the current files, named snapshots and saved waveform references. Save regression reports separately. Inspect a backup before restoring it as an independent copy.
 
 ## Repeat a failure from the exact sources and seed
 

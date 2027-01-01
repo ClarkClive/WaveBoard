@@ -92,3 +92,37 @@ test('keyboard navigation skips mobile-only entries and returns to the correct t
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('group-verify')).toBeFocused()
 })
+
+test('the in-app guide leads to the real trigger and project-aware backup, without a blank state', async ({
+  page,
+}) => {
+  const id = (k: string) => page.getByTestId(k)
+  await page.goto('/?view=home')
+  await id('quick-guide').click()
+  await id('guide-topic-1').click()
+  await id('guide-open').click()
+  await expect(id('trigger-scanned')).toContainText('46', { timeout: 20000 })
+  await expect(page.locator('.save-state')).toContainText('本地已保存')
+  await page.locator('.studio-mast .brand').click()
+  await expect(id('enter-studio')).toContainText('AXI4-Stream')
+  await page.setViewportSize({ width: 375, height: 780 })
+  await id('quick-guide').click()
+  await id('guide-topic-2').click()
+  await id('guide-open').click()
+  await expect(id('backup-panel')).toBeVisible({ timeout: 15000 })
+  await expect(id('backup-download')).toBeEnabled({ timeout: 15000 })
+})
+
+test('a nonstandard local display preference cannot prevent a project reopening', async ({ page }) => {
+  await page.goto('/?lab=stream')
+  await expect(page.locator('.runbar')).toContainText('6/6', { timeout: 20000 })
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'wb:scope:' + localStorage.getItem('wb:active'),
+      JSON.stringify({ visible: 'tb.clk', mode: 42, mapping: { led: { id: 2, offset: -5 } } }),
+    ),
+  )
+  await page.reload()
+  await expect(page.getByTestId('monitor')).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('.wb-signal').first()).toBeVisible()
+})

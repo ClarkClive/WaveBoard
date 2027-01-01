@@ -1,6 +1,6 @@
 # 波形探针、活动概览与区间对比
 
-[打开流水线](https://clarkclive.github.io/WaveBoard/?lab=stream) · [English](#english)
+[打开流水线](https://clarkclive.github.io/WaveBoard/?lab=stream) · [时序触发器](triggers.md) · [导出波形片段](clip.md) · [English](#english)
 
 ## 从源码跟踪信号
 

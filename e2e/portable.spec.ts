@@ -60,6 +60,12 @@ test('portable ZIP serves simulation and synthesis on loopback without an intern
     expect((await page.request.head(base + wasm.slice(4))).headers()['content-type']).toBe(
       'application/wasm',
     )
+    await page.goto(base)
+    await expect(page.getByTestId('offline-licenses')).toBeVisible()
+    await expect(page.locator('a[download]')).toHaveCount(0)
+    await page.getByTestId('quick-guide').click()
+    await expect(page.getByTestId('first-guide')).toBeVisible()
+    await page.keyboard.press('Escape')
     await page.goto(base + '?lab=orbit')
     await expect(page.locator('meta[name="waveboard-portable"]')).toHaveCount(1)
     await expect(page.locator('.board')).toBeVisible({ timeout: 25000 })

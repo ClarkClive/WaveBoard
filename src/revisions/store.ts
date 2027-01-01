@@ -171,3 +171,38 @@ export function clearSnapshots(projectId: string): Promise<void> {
     }
   })
 }
+
+// The caller has validated and re-encoded all records. A restore never
+// appends to a live catalog. Stage all snapshots under a new project ID.
+export function restoreSnapshots(
+  projectId: string,
+  entries: { title: string; saved: number; bytes: Uint8Array; files: number }[],
+) {
+  return transaction<void>('readwrite', (catalog, files, done, fail) => {
+    const query = catalog.index('project').count(projectId)
+    query.onsuccess = () => {
+      if (query.result) return fail(new SnapshotError('duplicate'))
+      const seen: Snapshot[] = []
+      try {
+        for (const { title, saved, bytes, files: count } of entries) {
+          if (!title.trim() || title.length > maxTitle) throw new SnapshotError('name')
+          const record: Snapshot = {
+            projectId,
+            id: crypto.randomUUID(),
+            title: title.trim(),
+            saved,
+            files: count,
+            size: bytes.byteLength,
+          }
+          checkCapacity(seen, record)
+          seen.push(record)
+          catalog.add(record)
+          files.add(bytes, [projectId, record.id])
+        }
+        done()
+      } catch (e) {
+        fail(e instanceof SnapshotError ? e : new SnapshotError('storage'))
+      }
+    }
+  })
+}

@@ -26,7 +26,7 @@
   padding: 0;
 }
 .learning .learn-home {
-  width: min(1040px, calc(100% - 40px));
+  width: min(1160px, calc(100% - 54px));
   padding: clamp(28px, 5vh, 56px) 0;
 }
 .learn-intro {
@@ -87,8 +87,8 @@
 .learn-games,
 .learn-more {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 26px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 1.8vw, 26px);
 }
 .learn-home a {
   display: flex;
@@ -159,6 +159,12 @@
   height: 40px;
   padding: 0 17px;
   font-weight: 560;
+}
+.ticket-crossing .ticket-info {
+  color: #824391;
+}
+.ticket-crossing b {
+  background: #774795;
 }
 .ticket-courier b {
   background: #465cdb;
@@ -346,6 +352,38 @@
 .bit-meaning h3 {
   margin-bottom: 6px;
 }
+@media (max-width: 1070px) and (min-width: 871px) {
+  .ticket-info {
+    padding: 18px;
+  }
+  .ticket-info h2 {
+    font-size: 22px;
+  }
+}
+@media (max-width: 870px) {
+  .learn-games {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .learning .learn-home {
+    width: min(650px, calc(100% - 34px));
+  }
+}
+@media (min-width: 600px) and (max-width: 870px) {
+  .learn-home a.learn-ticket {
+    flex-direction: row;
+  }
+  .ticket-illustration {
+    width: 44%;
+    aspect-ratio: auto;
+  }
+  .ticket-info {
+    padding: 18px 20px;
+  }
+  .ticket-info p {
+    margin-bottom: 16px;
+  }
+}
 @media (max-width: 870px) {
   .learn-more {
     grid-template-columns: 1fr;
@@ -438,5 +476,71 @@
   .learn-more a {
     transition: none !important;
     transform: none !important;
+  }
+}
+
+.bit-play {
+  margin: clamp(24px, 4vh, 50px) auto;
+}
+.bit-level {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 10px;
+  color: #5f7486;
+  font: 12px var(--mono);
+}
+.bit-level i {
+  height: 5px;
+  width: 18px;
+  border-radius: 3px;
+  background: #d8e1ec;
+}
+.bit-level i[data-active='true'] {
+  background: #15816f;
+}
+.bit-level span {
+  margin-left: 5px;
+}
+@media (max-width: 590px) {
+  .learning .learn-home {
+    padding-top: 20px;
+  }
+  .learn-home .learn-games {
+    gap: 16px;
+  }
+  .learn-home .ticket-info {
+    display: grid;
+    padding: 16px 19px 19px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+  }
+  .learn-home .ticket-info > div {
+    grid-column: 1/-1;
+  }
+  .learn-home .ticket-info b {
+    height: 35px;
+    margin: 0;
+    font-size: 13px;
+    gap: 6px;
+    padding: 0 10px;
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .learn-home .ticket-info h2 {
+    font-size: 21px;
+    margin: 0;
+  }
+  .learn-home .ticket-info p {
+    font-size: 14px;
+    grid-column: 1/-1;
+    margin-bottom: 0;
+  }
+}
+@media (max-width: 380px) {
+  html[lang='en'] .learn-home .ticket-info h2 {
+    font-size: 17px;
   }
 }

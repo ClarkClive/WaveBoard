@@ -4,27 +4,38 @@
 <p align="center">
   <a href="https://clarkclive.github.io/WaveBoard/?view=studio"><strong>专业工作台</strong></a> ·
   <a href="https://clarkclive.github.io/WaveBoard/?view=learn"><strong>电路游乐场</strong></a> ·
-  <a href="https://clarkclive.github.io/WaveBoard/?lab=stream">打开流水线示例</a> ·
+  <a href="https://clarkclive.github.io/WaveBoard/?lab=stream&amp;tool=trigger">试用时序触发器</a> ·
   <a href="docs/labs.md">实验手册</a> ·
   <a href="https://clarkclive.github.io/WaveBoard/WaveBoard-Studio.zip">下载离线版</a> ·
   <a href="docs/README.en.md">English</a>
 </p>
 <p align="center"><a href="https://github.com/ClarkClive/WaveBoard/actions/workflows/pages.yml"><img alt="测试与部署" src="https://github.com/ClarkClive/WaveBoard/actions/workflows/pages.yml/badge.svg"></a></p>
 
-[![WaveBoard 5.0 的两个入口。左侧为专业工作台，右侧为电路游乐场](docs/workspaces.png)](https://clarkclive.github.io/WaveBoard/?view=home)
+[![WaveBoard 6.0 的两个入口。左侧为专业工作台，右侧为电路游乐场](docs/workspaces.png)](https://clarkclive.github.io/WaveBoard/?view=home)
 
 WaveBoard 在本机用 WebAssembly 运行 **Icarus Verilog** 和 **Yosys**。从多文件编辑、仿真到波形分析、逻辑综合与等价验证，都可以在同一个工程中完成。无需注册。第一次进入时选一个空间，点左上角标志随时切换。勾选「下次直接进入所选空间」可以跳过选择页。
 
 ## 第一次接触电路？
 
-[八盏小灯](https://clarkclive.github.io/WaveBoard/?view=learn&game=bits)从凑出 5 开始。试着打开 4 和 1，再看开关组合怎么变成 `00000101`。然后试试两条各六关的路线。
+[八盏小灯](https://clarkclive.github.io/WaveBoard/?view=learn&game=bits)从凑出 5 开始。试着打开 4 和 1，再看开关组合怎么变成 `00000101`。接下来有 16 道电路关卡，可以从感兴趣的主题开始。
 
-| [点亮灯塔](https://clarkclive.github.io/WaveBoard/?view=learn&game=beacon) | [时钟快递](https://clarkclive.github.io/WaveBoard/?view=learn&game=courier) |
-| --- | --- |
-| [![为灯塔接入非门，验证日光传感器的两个状态](docs/beacon.png)](docs/beacon.md) | [![编辑每一拍的数据，观察寄存器传递包裹](docs/courier.png)](docs/courier.md) |
-| 天黑时，传感器输出 0。怎样让灯亮起来？切换输入、选逻辑门，看真值表中哪些情况还没通过。[接线指南](docs/beacon.md) | 填好发货单，走一拍，跟着时钟上升沿看数据移动。后面会遇到使能和复位。[第一趟怎么送](docs/courier.md) |
+| 路线 | 关数 | 你要解决的问题 |
+| --- | ---: | --- |
+| [点亮灯塔](https://clarkclive.github.io/WaveBoard/?view=learn&game=beacon) | 6 | 传感器在夜里输出 0，怎样让灯亮起来？[试着连接逻辑门](docs/beacon.md)。 |
+| [时钟快递](https://clarkclive.github.io/WaveBoard/?view=learn&game=courier) | 6 | 包裹在哪一拍到站？[跟着上升沿观察寄存器](docs/courier.md)。 |
+| [萤火道口](https://clarkclive.github.io/WaveBoard/?view=learn&game=crossing) | 4 | 列车来了，红灯亮了，栏杆却没动。[为道口设计状态机](docs/crossing.md)。 |
 
-两款游戏都会把你的操作转成 Verilog 和测试台，交给 Icarus 验收。通关后可以把电路作为独立工程打开，修改源码、重新仿真，对照刚才的结果看波形。
+[![萤火道口，用状态表控制灯和栏杆，逐拍观察列车经过道口](docs/crossing.png)](https://clarkclive.github.io/WaveBoard/?view=learn&game=crossing)
+
+三款游戏都会把操作转成 Verilog 和测试台，交给 Icarus 仿真。**萤火道口**会探索控制器和参考电路能共同到达的所有状态组合。即使画面里这趟列车顺利通过，仍有可能找到一段[让它出错的最短输入](docs/counterexample.png)。逐拍回放，修好后就能把电路带进专业工作台。
+
+## 一次暂停，等了几拍？
+
+[打开时序触发器](https://clarkclive.github.io/WaveBoard/?lab=stream&tool=trigger)，找出下游拉低 `m_ready` 后，发送端等了多久才完成握手。5 次等待中，只有 1 次超过 3 拍。选 **超时**，可以看到它从 235 ns 等到 265 ns，直到 **275 ns** 才握手。把窗口改成 4 拍，5 次都命中。这里的 3 拍是你设置的观察窗口，协议允许更长的等待。
+
+[![按时钟沿扫描仿真波形，在事件列表与波形之间跳转](docs/trigger.png)](docs/triggers.md)
+
+真正的问题是等待时数据被改写。选 **预设 → 反压后下一拍数据变化**，正常版命中 0 次。在设计页注入故障再返回，能找到 4 次，第一处从 65 ns 到 75 ns。可[保存查询条件](docs/triggers.md)，也可以[导出带游标和图注的时序图或一小段 VCD](docs/clip.md)，附在问题报告里。
 
 ## 修改 RTL 后，怎么复现上周的失败？
 
@@ -34,7 +45,11 @@ WaveBoard 在本机用 WebAssembly 运行 **Icarus Verilog** 和 **Yosys**。从
 
 切换到修正版，保持参数再次运行，检查 **转通过 3**。自己的测试台也能接入[种子回归接口](docs/regression.md)。每个工程在本机保留最近 12 批记录，总量最多 16 MiB。全通过只代表本批输入通过。
 
-想保留一份正常波形，在设计页点 **历史与基准**，给当前采集命名并保存。以后重新打开同一工程，运行新版，再点 **对比 → 首个差异**。每个工程可保存 [4 份基准](docs/golden.md)，合计 32 MiB。基准和回归记录保存在当前浏览器，不随工程 ZIP 迁移。清理站点数据前请另行备份。
+想保留一份正常波形，在设计页点 **历史与基准**，给当前采集命名并保存。以后重新打开同一工程，运行新版，再点 **对比 → 首个差异**。每个工程可保存 [4 份基准](docs/golden.md)，合计 32 MiB。普通工程 ZIP 只带当前工程。
+
+## 换电脑或转到离线版
+
+点击工程名 → [备份与迁移](https://clarkclive.github.io/WaveBoard/?view=studio&panel=backup)，保存 `.wbbackup` 文件。它包含当前编辑内容、命名快照和基准波形。恢复时先检查清单，再打开独立副本，原工程保留。文件未加密，回归报告需另存。[迁移步骤与边界](docs/backup.md)。
 
 [![工作台。左侧编辑 RTL，右侧检查传输，底部是同一次仿真的波形](docs/studio.png)](https://clarkclive.github.io/WaveBoard/?lab=stream)
 
@@ -97,7 +112,7 @@ WaveBoard 在本机用 WebAssembly 运行 **Icarus Verilog** 和 **Yosys**。从
 
 ## 安装与离线使用
 
-- [在线版](https://clarkclive.github.io/WaveBoard/)按需下载工具。浏览器、端口和站点之间的工程独立，迁移前请导出工程 ZIP。
+- [在线版](https://clarkclive.github.io/WaveBoard/)按需下载工具。浏览器、端口和站点之间的工程独立，迁移前请[备份工程](docs/backup.md)。
 - [完整离线版](https://clarkclive.github.io/WaveBoard/WaveBoard-Studio.zip)解压后使用 Node.js 24 运行 `node start.mjs`，访问 `http://127.0.0.1:4178/`。无需 npm 安装。离线版的灯塔和乐谱链接在本地生成，收件人联网后可在公开站点打开。
 - [独立 VCD 查看器](https://clarkclive.github.io/WaveBoard/?view=scope)也有[单文件离线版](https://clarkclive.github.io/WaveBoard/WaveBoard.html)，另存后双击即可回放波形和[四个预录示例](docs/examples.md)。
 

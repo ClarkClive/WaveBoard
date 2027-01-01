@@ -168,3 +168,25 @@ export async function removeGolden(projectId: string, id: string) {
 export async function clearGoldens(projectId: string): Promise<void> {
   await transaction(projectId, { kind: 'clear' })
 }
+
+// As with ordinary saves each catalog update and its VCD are atomic.
+// The backup coordinator clears this unpublished ID if staging fails.
+export async function restoreGoldens(
+  projectId: string,
+  entries: { metadata: Omit<Golden, 'id'>; blob: Blob }[],
+) {
+  if ((await listGoldens(projectId)).length) throw new GoldenError('duplicate')
+  let written = false
+  try {
+    // Prepend oldest first to preserve display order, even for tied dates.
+    for (const { metadata, blob } of [...entries].reverse()) {
+      if (!blob.size || blob.size !== metadata.size) throw new GoldenError('read')
+      const entry = { ...metadata, id: crypto.randomUUID() }
+      await transaction(projectId, { kind: 'save', entry, blob })
+      written = true
+    }
+  } catch (error) {
+    if (written) await clearGoldens(projectId)
+    throw error
+  }
+}

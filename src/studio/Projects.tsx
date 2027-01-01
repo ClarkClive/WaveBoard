@@ -8,6 +8,7 @@ import {
   Trash2,
   Check,
   FileArchive,
+  ArchiveRestore,
   ArrowUpRight,
   Cpu,
   GitBranch,
@@ -61,13 +62,14 @@ const labIcons = [
 type Props = {
   p: Project
   all: Project[]
+  migrate: () => void
   t: T
   select: (p: Project, run: boolean) => void
   remove: (id: string) => void
   close: () => void
   en: boolean
 }
-export function Projects({ p, all, t, select, remove, close, en }: Props) {
+export function Projects({ p, all, migrate, t, select, remove, close, en }: Props) {
   const [query, search] = useState('')
   const visible = labs.filter((l) =>
     [l.id, l.design.top, ...l.title, ...l.description]
@@ -172,6 +174,10 @@ export function Projects({ p, all, t, select, remove, close, en }: Props) {
           <button className="outline" onClick={exportProject}>
             <FileArchive />
             {t('导出当前工程', 'Export ZIP')}
+          </button>
+          <button className="outline" data-testid="backup" disabled={busy} onClick={migrate}>
+            <ArchiveRestore />
+            {t('备份与迁移', 'Project backup')}
           </button>
         </div>
         {error && <p role="alert">{error}</p>}

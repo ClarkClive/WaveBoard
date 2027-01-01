@@ -1,3 +1,5 @@
+import { ClipStudio } from './clip/ClipStudio.tsx'
+import type { Segment } from './clip/clip.ts'
 import { Compare, type Capture } from './analysis/Compare.tsx'
 import { overlayOf, type Interval } from './analysis/intervals.ts'
 import { Overview } from './analysis/Overview.tsx'
@@ -11,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronsLeftRight,
+  Scan,
   Maximize2,
   Minimize2,
   Pause,
@@ -230,6 +233,7 @@ function WavePanel({
   stream,
   sessionKey,
 }: Props) {
+  const [clip, setClip] = useState<Segment>()
   const scroller = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (pinpoint) scroller.current?.scrollTo(0, 0)
@@ -444,6 +448,29 @@ function WavePanel({
           >
             <ChevronsLeftRight />
           </button>
+          {(!compact || expanded) && (
+            <button
+              data-testid="open-clip"
+              aria-label={t('导出波形片段', 'Export waveform clip')}
+              title={t('导出波形片段 · SVG / PNG / VCD', 'Export waveform clip · SVG / PNG / VCD')}
+              disabled={!end || !rows.length}
+              onClick={() => {
+                if (running) onToggle()
+                setClip({
+                  trace,
+                  rows,
+                  start,
+                  end: Math.min(end, start + span),
+                  time: now,
+                  mark,
+                  radix,
+                  overrides,
+                })
+              }}
+            >
+              <Scan />
+            </button>
+          )}
           <button
             aria-label={t('切换全屏波形', 'Toggle full waveforms')}
             title={t('切换全屏波形', 'Toggle full waveforms')}
@@ -453,6 +480,7 @@ function WavePanel({
           </button>
         </div>
       </div>
+      {clip && <ClipStudio segment={clip} t={t} close={() => setClip(undefined)} />}
       {fullView && !!captures?.length && (
         <Compare
           captures={captures}

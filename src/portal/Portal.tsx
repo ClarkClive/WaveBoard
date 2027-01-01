@@ -1,3 +1,5 @@
+import { Guide } from './Guide.tsx'
+import { release, portableBuild } from '../release.ts'
 import { useState, useEffect } from 'react'
 import {
   Languages,
@@ -54,65 +56,109 @@ export function Mast({
   learn?: boolean
   game?: boolean
 }) {
+  const [guide, show] = useState(false)
   return (
-    <header className="port-head">
-      <div>
-        <a className="port-logo" href="./?view=home">
-          <img src="./waveboard.svg" width="32" height="32" alt="" />
-          WaveBoard
-        </a>
-        {learn && (
-          <a className="port-return" href={game ? './?view=learn' : './?view=home'}>
-            <ChevronLeft />
-            {game ? t('实验大厅', 'Playground') : t('切换空间', 'Switch')}
+    <>
+      <header className="port-head">
+        <div>
+          <a className="port-logo" href="./?view=home">
+            <img src="./waveboard.svg" width="32" height="32" alt="" />
+            WaveBoard
           </a>
-        )}
-        <nav>
-          {!learn && (
-            <>
-              <a className="port-extra" href="./?view=library">
-                <Library />
-                {t('工程库', 'Library')}
+          {learn && (
+            <a className="port-return" href={game ? './?view=learn' : './?view=home'}>
+              <ChevronLeft />
+              {game ? t('实验大厅', 'Playground') : t('切换空间', 'Switch')}
+            </a>
+          )}
+          <nav>
+            {!learn && (
+              <>
+                <a className="port-extra" href="./?view=library">
+                  <Library />
+                  {t('工程库', 'Library')}
+                </a>
+                <button
+                  className="guide-link"
+                  data-testid="quick-guide"
+                  aria-label={t('快速上手', 'Quick start')}
+                  onClick={() => show(true)}
+                >
+                  <BookOpen />
+                  <span>{t('快速上手', 'Quick start')}</span>
+                </button>
+              </>
+            )}
+            <button onClick={toggle} title={t('English', '中文')} aria-label={t('English', '中文')}>
+              <Languages />
+              <span>{t('EN', '中文')}</span>
+            </button>
+            {learn ? (
+              <a className="port-pro" href="./?view=studio">
+                <CodeXml />
+                {t('专业版', 'Studio')}
               </a>
+            ) : (
               <a
-                className="port-extra"
-                href="https://github.com/ClarkClive/WaveBoard/blob/main/docs/labs.md"
+                aria-label="GitHub"
+                href="https://github.com/ClarkClive/WaveBoard"
                 target="_blank"
                 rel="noreferrer"
               >
-                <BookOpen />
-                {t('手册', 'Guide')}
+                <GithubMark />
               </a>
-            </>
-          )}
-          <button onClick={toggle} title={t('English', '中文')} aria-label={t('English', '中文')}>
-            <Languages />
-            <span>{t('EN', '中文')}</span>
-          </button>
-          {learn ? (
-            <a className="port-pro" href="./?view=studio">
-              <CodeXml />
-              {t('专业版', 'Studio')}
-            </a>
-          ) : (
-            <a
-              aria-label="GitHub"
-              href="https://github.com/ClarkClive/WaveBoard"
-              target="_blank"
-              rel="noreferrer"
-            >
-              <GithubMark />
-            </a>
-          )}
-        </nav>
-      </div>
-    </header>
+            )}
+          </nav>
+        </div>
+      </header>
+      {guide && <Guide t={t} close={() => show(false)} />}
+    </>
   )
 }
 export default function Portal() {
   const lang = useLanguage()
   const { t } = lang
   const [remember, mark] = useState(() => ['studio', 'learn'].includes(setting('wb:start') ?? ''))
+  const [last, resume] = useState('')
+  const [levels, progress] = useState(0)
+  useEffect(() => {
+    let revision = 0
+    const refresh = () => {
+      const current = ++revision
+      const active = setting('wb:active')
+      const n = ['beacon', 'courier', 'crossing'].reduce(
+        (sum, id) =>
+          sum +
+          Math.max(
+            0,
+            Math.min(id === 'crossing' ? 4 : 6, parseInt(setting('wb:academy:' + id) ?? '0') || 0),
+          ),
+        0,
+      )
+      progress(n)
+      if (!active) {
+        resume('')
+        return
+      }
+      void import('../studio/project.ts')
+        .then((m) => m.storedProject(active))
+        .then((p) => {
+          if (revision === current) resume(p?.name ?? '')
+        })
+        .catch(() => {})
+    }
+    const changed = (e: StorageEvent) => {
+      if (!e.key || e.key === 'wb:active' || e.key.startsWith('wb:academy:')) refresh()
+    }
+    refresh()
+    window.addEventListener('pageshow', refresh)
+    window.addEventListener('storage', changed)
+    return () => {
+      revision++
+      window.removeEventListener('storage', changed)
+      window.removeEventListener('pageshow', refresh)
+    }
+  }, [])
   const [lost, error] = useState(false)
   useEffect(() => {
     document.title = t('WaveBoard · FPGA 开发与学习', 'WaveBoard · FPGA studio & playground')
@@ -149,7 +195,7 @@ export default function Portal() {
       <main className="port-body">
         <div className="port-hero">
           <p>
-            FPGA <i /> WAVEBOARD 5.0
+            FPGA <i /> WAVEBOARD {release}
           </p>
           <h1>{t('选择你的工作空间', 'Choose a workspace')}</h1>
           <span>
@@ -179,9 +225,25 @@ export default function Portal() {
                   {tag}
                 </span>
                 <h2>{title}</h2>
-                <p>{desc}</p>
+                <p className={key === 'studio' && last ? 'port-last' : ''}>
+                  {key === 'studio' && last ? (
+                    <>
+                      {t('上次打开', 'Last opened')} · <b title={last}>{last}</b>
+                    </>
+                  ) : key === 'learn' && levels > 0 ? (
+                    <>
+                      {t('已完成', 'Completed')} {levels} / 16 {t('关', 'levels')}
+                    </>
+                  ) : (
+                    desc
+                  )}
+                </p>
                 <strong>
-                  {label}
+                  {key === 'studio' && last
+                    ? t('继续工程', 'Resume project')
+                    : key === 'learn' && levels > 0
+                      ? t('继续探索', 'Continue')
+                      : label}
                   <ArrowRight />
                 </strong>
               </div>
@@ -209,9 +271,17 @@ export default function Portal() {
           <HardDrive />
           {t('仿真与工程存储都在本机完成', 'Simulation and storage stay on this device')}
         </span>
-        <a href="./WaveBoard-Studio.zip" download>
-          {t('下载离线版', 'Offline version')}
-        </a>
+        {portableBuild() ? (
+          <a data-testid="offline-licenses" href="./third-party/">
+            {t('离线版 · 工具与许可', 'Offline · Licenses')}
+          </a>
+        ) : (
+          import.meta.env.PROD && (
+            <a href="./WaveBoard-Studio.zip" download>
+              {t('下载离线版', 'Offline version')}
+            </a>
+          )
+        )}
       </footer>
     </div>
   )

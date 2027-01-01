@@ -1,0 +1,266 @@
+dialog:has(.clip-studio) {
+  width: min(1130px, 96vw);
+  background: #151c28;
+  max-height: 94dvh;
+}
+dialog:has(.clip-studio) .modal {
+  padding: 22px 26px;
+}
+.clip-studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 17px;
+  color: #aabbd2;
+  font-size: 13px;
+}
+.clip-studio button {
+  font-size: 13px;
+  min-height: 35px;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+.clip-studio svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.clip-options {
+  display: grid;
+  grid-template-columns: 2fr 3fr auto;
+  align-items: end;
+  gap: 16px;
+}
+.clip-options label {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.clip-studio input {
+  border-radius: 7px;
+  border: 1px solid #354258;
+  background: #101722;
+  min-width: 0;
+  width: 100%;
+  height: 38px;
+  color: #dce9ff;
+  font-size: 14px;
+  padding: 7px 11px;
+}
+.clip-canvas {
+  border: 1px solid #384456;
+  border-radius: 10px;
+  overflow: auto;
+  max-height: 48dvh;
+  background: #111925;
+}
+.clip-canvas.light {
+  background: #fff;
+}
+.clip-canvas img {
+  display: block;
+  width: 100%;
+  min-width: 715px;
+}
+.clip-canvas span {
+  display: block;
+  padding: 50px 24px;
+  text-align: center;
+  color: #fcae8a;
+}
+.clip-canvas.light span {
+  color: #96420a;
+}
+.clip-controls,
+.clip-window,
+.clip-palette,
+.clip-footer,
+.clip-footer > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.clip-controls,
+.clip-footer {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.clip-palette {
+  gap: 3px;
+  border: 1px solid #34435b;
+  border-radius: 8px;
+  padding: 2px;
+  background: #101722;
+}
+.clip-studio .clip-palette button {
+  min-height: 32px;
+}
+.clip-studio button[aria-pressed='true'],
+.clip-studio .clip-list[aria-expanded='true'] {
+  background: #263a55;
+  color: #b9d9ff;
+}
+.clip-window {
+  margin-right: 10px;
+  font: 13px var(--mono);
+}
+.clip-studio .clip-window input {
+  font: 14px var(--mono);
+  width: clamp(84px, 9vw, 160px);
+  height: 34px;
+  text-align: center;
+  flex: 1;
+}
+.clip-list {
+  margin-left: auto;
+}
+.clip-channels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 6px;
+  max-height: 170px;
+  overflow: auto;
+  padding: 4px;
+}
+.clip-channels button {
+  justify-content: start;
+  font: 13px var(--mono);
+  text-align: left;
+}
+.clip-channels button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.clip-channels button[aria-pressed='false'] svg {
+  opacity: 0.1;
+}
+.clip-studio .clip-footer {
+  border-top: 1px solid #2d3c50;
+  padding-top: 17px;
+  justify-content: space-between;
+  gap: 14px;
+}
+.clip-footer > div:first-child {
+  align-items: start;
+  flex-direction: column;
+  gap: 6px;
+  line-height: 1.5;
+}
+.clip-footer b {
+  font-weight: 580;
+  color: #dce9fb;
+}
+.clip-footer .primary {
+  min-width: 104px;
+}
+.clip-studio p {
+  margin: 0;
+  color: #ffcb90;
+}
+@media (max-width: 740px) {
+  dialog:has(.clip-studio) .modal {
+    padding: 15px 13px;
+  }
+  .clip-options {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .clip-studio {
+    gap: 13px;
+  }
+  .clip-options label:nth-child(2) {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .clip-window {
+    width: 100%;
+  }
+  .clip-window input {
+    max-width: 155px;
+  }
+  .clip-studio button {
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+  .clip-list {
+    margin-left: 0;
+  }
+  .clip-canvas img {
+    min-width: 655px;
+  }
+  .clip-footer .primary {
+    min-width: 0;
+  }
+}
+
+.clip-canvas img {
+  cursor: crosshair;
+}
+.clip-markers {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.clip-markers button {
+  min-height: 30px;
+  flex: none;
+  font: 13px var(--mono);
+  padding: 4px 11px;
+  background: #101722;
+}
+.clip-markers button[aria-pressed='true'] {
+  outline: 1px solid #609ef7;
+}
+.clip-markers button:nth-of-type(2) {
+  color: #ffc270;
+}
+.clip-markers button:nth-of-type(2)[aria-pressed='true'] {
+  outline-color: #d9983e;
+  background: #3b3024;
+}
+.clip-markers b {
+  color: #cee3fe;
+  font: 14px var(--mono);
+  margin-left: 4px;
+}
+.clip-markers input[type='range'] {
+  flex: 1 1 105px;
+  min-width: 84px;
+  max-width: 230px;
+  height: 22px;
+  margin: 0 4px;
+  padding: 0;
+  accent-color: #71aafa;
+}
+@media (max-width: 740px) {
+  .clip-markers > span {
+    width: 100%;
+    font-size: 12px;
+  }
+  .clip-markers input[type='range'] {
+    flex-basis: 110px;
+  }
+  .clip-canvas {
+    max-height: 35dvh;
+  }
+  .clip-studio .clip-markers button {
+    min-height: 28px;
+  }
+}
+
+.clip-studio .clip-markers button {
+  max-width: 100%;
+  overflow: auto;
+}
+.clip-studio .clip-markers .clip-outside {
+  opacity: 0.77;
+  text-decoration: underline dotted;
+}
+.clip-markers span {
+  line-height: 1.55;
+}
+.clip-window {
+  min-width: 0;
+}
+.clip-studio .clip-footer > div {
+  min-width: 0;
+}

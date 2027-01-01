@@ -1,3 +1,4 @@
+import { release } from '../release.ts'
 import { useEffect, useState } from 'react'
 import {
   Activity,
@@ -502,7 +503,7 @@ export default function Explore() {
             </a>
           )}
           {import.meta.env.PROD && <a href="./third-party/">{t('工具与许可', 'Licenses')}</a>}
-          <span>WaveBoard 4.0</span>
+          <span>WaveBoard {release}</span>
         </footer>
       </main>
     </div>
